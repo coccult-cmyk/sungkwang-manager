@@ -1,0 +1,28 @@
+{
+  "id": "./index.html",
+  "name": "슼매니저 — 성광교회 교역자·직원 업무",
+  "short_name": "슼매니저",
+  "description": "성광교회 교역자·직원 업무 공유 공간 (슼매니저)",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#1f3b52",
+  "background_color": "#f2f5f8",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
