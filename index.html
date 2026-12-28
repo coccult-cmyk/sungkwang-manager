@@ -2,6 +2,10 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8">
+  <!-- v48 — 반응형: 휴대폰(아이폰·안드로이드)이 980px 데스크톱 폭이 아니라 기기 실제 폭(device-width)으로 그립니다.
+       Apps Script(/exec) 는 Code.gs doGet 의 addMetaTag('viewport', …) 로도 같은 줄을 넣지만,
+       GitHub Pages 고정 도메인(sungkwang-manager/index.html)에는 이 줄이 viewport 메타의 유일한 출처입니다. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover">
   <title>슼매니저</title>
   <!-- ============================================================
        홈 화면 · 브라우저 탭 아이콘 (v22)
@@ -2901,6 +2905,41 @@
     .restore-box .rb-desc { margin: 0; font-size: 13px; line-height: 1.55; color: var(--muted); }
     .login-card .restore-box .btn { width: 100%; margin-top: 4px; min-height: 46px; font-size: 15px; }
     .login-card .restore-box .rb-forget { font-size: 13px; min-height: 40px; margin-top: 0; font-weight: 600; }
+
+    /* ============================================================
+       v48 (2026-12-28) — 📱 반응형 레이아웃 보강 (모바일·태블릿)
+         · 휴대폰이 실제 화면 폭(device-width)으로 그립니다 — viewport 메타를 Index.html <head> 에 넣었습니다.
+           (GitHub Pages 고정 도메인 index.html 에는 이 줄이 viewport 의 유일한 출처 · /exec 은 Code.gs addMetaTag 와 함께)
+         · 360px 좁은 화면에서 목장 동향 교구 토글(.seg)이 넘치지 않게 줄을 바꿉니다.
+         · 휴대폰 폭 입력칸 글자를 16px 로 올려, iOS Safari 가 입력칸을 누를 때 화면을 확대하지 않게 합니다.
+         · 헤더·알림 칩·표 단추 같은 손가락 터치 영역을 34px 이상으로 넓힙니다.
+       ============================================================ */
+    @media (max-width: 600px) {
+      /* 좁은 화면 — 구간 토글(.seg)은 줄을 바꿔 가로로 넘치지 않게 (360px 목장 동향) */
+      .seg { flex-wrap: wrap; max-width: 100%; border-radius: 16px; }
+      .seg button { flex: 1 1 auto; justify-content: center; min-height: 38px; padding: 5px 10px; font-size: 13px; }
+
+      /* 터치 영역 — 손가락으로 누르기 편하게 */
+      .chg-alert-tab { min-height: 36px; padding: 5px 11px; }
+      .att-toggle { min-height: 42px; }
+      .att-toggle button { min-height: 34px; padding: 5px 11px; font-size: 12.5px; }
+      .mem-mode-btn { min-height: 34px; padding: 6px 10px; }
+      .mem-edit-btn { min-height: 36px; padding: 5px 11px; font-size: 12.5px; }
+      .dw-more-btn { width: 34px; height: 34px; }
+      .dw-table col.w-more { width: 36px; }
+      .dw-date { min-height: 32px; }
+      .todo-item .tick { width: 28px; height: 28px; min-width: 28px; }
+      .todo-item .t-del { width: 32px; height: 32px; min-width: 32px; }
+      .tel-link { padding: 4px 9px 4px 8px; }
+      .mem-tels .tel-link { padding: 4px 8px 4px 7px; }
+
+      /* 휴대폰 폭 입력칸은 16px 이상 — iOS Safari 가 입력칸을 누를 때 화면을 확대하지 않음 */
+      #appView input:not([type="checkbox"]):not([type="radio"]):not([type="button"]),
+      #appView select, #appView textarea,
+      #leaderView input:not([type="checkbox"]):not([type="radio"]),
+      #leaderView select, #leaderView textarea,
+      .lg-wrap input, .lg-wrap select { font-size: 16px; }
+    }
   </style>
 </head>
 <body>
@@ -3015,7 +3054,7 @@
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="modal-head">
       <h2 id="modalTitle">새 항목</h2>
-      <button class="icon-btn" id="modalClose" type="button" aria-label="닫기">✕</button>
+      <button class="icon-btn" id="modalClose" type="button" data-act="close-editor" aria-label="닫기">✕</button>
     </div>
     <form class="modal-body" id="modalForm"></form>
     <div class="modal-foot" id="modalFoot"></div>
