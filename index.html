@@ -1156,6 +1156,18 @@
     .ev-item .t.allday { color: #8a6a17; }
     .ev-item .ti { flex: 1 1 auto; font-size: 14.5px; font-weight: 600; word-break: break-word; }
     .ev-item .sub { display: block; font-size: 12px; color: var(--muted); font-weight: 500; margin-top: 2px; white-space: pre-wrap; }
+    /* v49 — 하루 보기 일정 삭제 단추(관리자) · 반복 일정 배지 */
+    .ev-rec {
+      display: inline-block; margin-left: 7px; padding: 1px 7px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; color: #5a3f95; background: #efe9fb;
+    }
+    .ev-del {
+      flex: 0 0 auto; align-self: center; min-height: 32px; padding: 0 9px;
+      border: 1px solid #f0c6c6; border-radius: 8px; background: #fff5f5;
+      color: var(--red); font-size: 12px; font-weight: 700; cursor: pointer;
+      white-space: nowrap; touch-action: manipulation;
+    }
+    .ev-del:hover, .ev-del:active { background: #fdecec; }
     .cal-note { margin-top: 10px; font-size: 11.5px; color: var(--muted); line-height: 1.5; }
     .cal-note .ctag { font-size: 10.5px; line-height: 15px; padding: 0 6px; border-radius: 999px; vertical-align: 1px; }
     .cal-empty { padding: 18px 8px; text-align: center; color: var(--muted); font-size: 13.5px; }
@@ -2930,6 +2942,7 @@
       .dw-date { min-height: 32px; }
       .todo-item .tick { width: 28px; height: 28px; min-width: 28px; }
       .todo-item .t-del { width: 32px; height: 32px; min-width: 32px; }
+      .ev-del { min-height: 38px; padding: 0 10px; font-size: 12.5px; }
       .tel-link { padding: 4px 9px 4px 8px; }
       .mem-tels .tel-link { padding: 4px 8px 4px 7px; }
 
@@ -7517,6 +7530,7 @@ function calendarPanelHTML() {
     calLegendHTML() +
     '<div id="calArea">' + calBodyHTML() + '</div>' +
     '<div class="cal-note">‘성광교회 업무/일정’ 달력에서 불러오고, <b>＋ 일정</b>으로 이 달력에 새 일정을 추가할 수 있습니다. 날짜를 누르면 그날 일정을 하루 단위로 봅니다(하루 보기의 <b>＋ 이 날 일정</b>도 같은 날짜로 열립니다).<br>' +
+      '하루 보기에서 담임목사(관리자)에게는 일정마다 <b>🗑 삭제</b>가 보입니다 — 확인한 뒤 그 달력에서 지우고, 반복 일정은 그 날짜의 일정만 삭제합니다.<br>' +
       '일정 제목·설명에 교역자 이름이 있으면 그 교역자 색으로 보입니다. 이름이 없는 일정은 기본 색입니다.<br>' +
       '<b style="color:var(--red)">빨간 날짜</b>는 법정 공휴일(2026~2028년, 대체공휴일 포함)이고, 날짜 아래 <span class="ctag hol">공휴일</span> 배지에 이름이 붙습니다. ' +
       '<span class="ctag season">교회 절기</span> 배지는 대림절·사순절·부활절·성령강림절 등 교회력 절기를 부활절 계산으로 자동 표시합니다(연도 제한 없음).</div>' +
@@ -7725,16 +7739,19 @@ function calDayHTML() {
     '<button class="btn sm primary" type="button" data-act="new-event" data-date="' + esc(d) + '">＋ 이 날 일정</button></div>';
   if (tags.length) head += '<div class="day-tags" aria-label="공휴일·교회 절기">' + calTagsHTML(tags, true) + '</div>';
   if (!list.length) return head + '<div class="cal-empty">이 날은 일정이 없습니다.</div>';
+  var canDelete = !!(state.user && state.user.perm === 'admin');
   return head + '<div class="ev-list">' + list.map(function (e) {
     var t = e.allDay ? '종일' : (e.startTime + (e.endTime ? '–' + e.endTime : ''));
     var p = calPastorOf(e);
+    var delBtn = canDelete ? '<button class="ev-del" type="button" data-act="ev-delete" data-id="' + esc(e.id || '') + '" aria-label="' + esc(e.title || '일정') + ' 삭제" title="일정 삭제">🗑 삭제</button>' : '';
     return '<div class="ev-item' + (p ? ' p-' + p.key : '') + '">' +
       '<span class="t' + (e.allDay ? ' allday' : '') + '">' + esc(t) + '</span>' +
       '<span class="ti">' + (p ? '<i class="pdot p-' + p.key + '" aria-hidden="true"></i>' : '') + linkMembersInHTML(esc(e.title)) +
         (p ? '<span class="pwho p-' + p.key + '">' + esc(p.label) + '</span>' : '') +
+        (e.recurring ? '<span class="ev-rec" title="반복 일정 — 이 날짜의 일정만 삭제됩니다">🔁 반복</span>' : '') +
         (e.location ? '<span class="sub">📍 ' + linkMembersInHTML(esc(e.location)) + '</span>' : '') +
         (e.description ? '<span class="sub">' + linkMembersInHTML(esc(e.description)) + '</span>' : '') +
-      '</span></div>';
+      '</span>' + delBtn + '</div>';
   }).join('') + '</div>';
 }
 
@@ -10598,15 +10615,70 @@ function saveEventForm() {
   call('saveCalendarEvent', [state.token, payload]).then(function (res) {
     state.busy = false;
     closeEventEditor();
-    toast('일정을 달력에 추가했습니다.');
     if (res && res.event && res.event.date) state.cal.cursor = res.event.date;
-    state.cal.key = '';
-    state.cal.error = '';
+    /* v49 — 서버가 함께 돌려준 갱신 일정을 바로 반영하고, 범위가 다르면 render() 가 다시 불러옵니다 */
+    var r2 = calRange(state.cal.view, state.cal.cursor);
+    if (!calApplyEventsResponse_(res, r2)) { state.cal.key = ''; state.cal.error = ''; }
     render();
+    toast('일정을 달력에 추가했습니다.');
   }).catch(function (err) {
     state.busy = false;
     if (btn) { btn.disabled = false; btn.textContent = '저장'; }
     toast((err && err.message) || '일정을 저장하지 못했습니다.', true);
+  });
+}
+
+/* ---------- 홈 달력 — 일정 삭제 (v49 · 관리자) ---------- */
+/** 화면 달력의 일정 ID 로 그 일정을 찾습니다. */
+function evFindEvent(id) {
+  var list = state.cal.events || [];
+  for (var i = 0; i < list.length; i++) {
+    if (String(list[i].id || '') === String(id || '')) return list[i];
+  }
+  return null;
+}
+
+/** 서버가 돌려준 일정 목록이 지금 보는 달력 범위와 같으면 화면에 바로 반영합니다. */
+function calApplyEventsResponse_(res, range) {
+  if (!res || !res.events || !range) return false;
+  var start = res.start || range.start || '';
+  var end = res.end || range.end || '';
+  if (start !== range.start || end !== range.end) return false;
+  state.cal.events = res.events;
+  state.cal.key = start + '~' + end;
+  state.cal.loading = false;
+  state.cal.error = '';
+  if (state.data) state.data.calendar = res.events;
+  return true;
+}
+
+/** 달력 하루 보기의 일정 삭제 — 관리자(담임목사)만. 확인 뒤 구글 캘린더에서 지웁니다. */
+function deleteEventById(eventId) {
+  eventId = String(eventId || '').trim();
+  if (!eventId) return;
+  if (!state.user || state.user.perm !== 'admin') {
+    toast('일정 삭제는 관리자만 할 수 있습니다.', true);
+    return;
+  }
+  var ev = evFindEvent(eventId);
+  var title = ev && ev.title ? String(ev.title) : '(제목 없음)';
+  var msg = '일정을 삭제할까요?\n\n' + title + '\n삭제한 일정은 되돌릴 수 없습니다.';
+  if (ev && ev.recurring) {
+    msg += '\n\n※ 반복 일정입니다. 이 날짜의 일정만 삭제됩니다.\n반복 전체를 지우려면 구글 캘린더에서 삭제해 주세요.';
+  }
+  if (typeof window !== 'undefined' && window.confirm && !window.confirm(msg)) return;
+  var r = calRange(state.cal.view, state.cal.cursor);
+  call('deleteCalendarEvent', [state.token, eventId, r.start, r.end]).then(function (res) {
+    if (!calApplyEventsResponse_(res, r)) {
+      state.cal.key = '';
+      state.cal.error = '';
+      render();
+      return;
+    }
+    render();
+    toast('일정을 삭제했습니다.');
+  }).catch(function (err) {
+    toast((err && err.message) || '일정을 삭제하지 못했습니다.', true);
   });
 }
 
@@ -13014,6 +13086,7 @@ var ACTIONS = {
   'new-event': function (el) { openEventEditor(el.getAttribute('data-date')); },
   'close-event': function () { closeEventEditor(); },
   'save-event': function () { saveEventForm(); },
+  'ev-delete': function (el) { deleteEventById(el.getAttribute('data-id')); },
   'ev-pastor': function (el) { evSetPastor(el.getAttribute('data-pastor')); },
   'att-toggle': function () { state.showAtt = !state.showAtt; render(); },
   'att-out': function () { openCheckout(); },
