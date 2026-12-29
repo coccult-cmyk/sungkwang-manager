@@ -4015,7 +4015,7 @@ function changeNoteHTML(sheet, id) {
     if (f && fields.indexOf(f) < 0) fields.push(f);
   });
   var last = logs[logs.length - 1];
-  return '<div class="chg-note">변경 ' + logs.length + '건 · ' +
+  return '<div class="chg-note">' + (isAdminUser() ? '' : '담임목사 확인 대기 · ') + '변경 ' + logs.length + '건 · ' +
     fields.map(function (f) { return '<span class="chg-tag">' + esc(f) + '</span>'; }).join('') +
     '<span class="chg-tag">' + esc(last['수정자'] || '') + ' ' + esc(String(last['수정시각'] || '').slice(5)) + '</span></div>';
 }
@@ -4031,9 +4031,10 @@ function changeInlineNoteHTML(sheet, id, field, val) {
     '<span class="chg-new">' + changeHighlightHTML(shortOld, shortNew) + '</span>' +
     '<span class="chg-who">' + esc(h['수정자'] || '') + ' · ' + esc(h['수정시각'] || '') + '</span></div>';
 }
-/* v36 — 확인 단추 글자. 담임목사(pastor · 직분 담임목사)에게는 «담임목사 확인», 그 밖에는 «수정 확인» */
-function ackLabel() { return isSeniorPastor() ? '담임목사 확인' : '수정 확인'; }
+/* v36 — 확인 단추 글자. 담임목사(관리자)에게는 «담임목사 확인», 그 밖에는 «수정 확인» (v54 — 단추는 관리자에게만 보입니다) */
+function ackLabel() { return isAdminUser() ? '담임목사 확인' : '수정 확인'; }
 function changeSectionAckButton(sheet) {
+  if (!isAdminUser()) return '';   // v54 — 확인 단추는 담임목사(관리자)에게만
   var u = changeUnreadCount(sheet);
   if (!u) return '';
   return '<button class="btn ghost sm" type="button" data-act="chg-ack-all" data-tab="' + esc(sheet) + '">모두 확인<span class="chg-count">' + u + '</span></button>';
@@ -4051,7 +4052,7 @@ function changeHistoryHTML(sheet, id, limit) {
       (oldS ? '<span class="chg-old">' + esc(shortOld) + '</span><span class="chg-arrow">→</span>' : '') +
       '<span class="chg-new">' + changeHighlightHTML(shortOld, shortNew) + '</span>' +
       '<span class="chg-who">' + esc(h['수정자'] || '') + ' · ' + esc(h['수정시각'] || '') +
-      (h.unread ? ' · 미확인' : '') + '</span></div>';
+      (h.unread ? (isAdminUser() ? ' · 미확인' : ' · 담임목사 확인 대기') : '') + '</span></div>';
   }).join('');
 }
 function markLocalAck(sheet, target) {
@@ -4062,6 +4063,7 @@ function markLocalAck(sheet, target) {
 }
 function ackChange(sheet, id) {
   if (!sheet || !state.token) return;
+  if (!isAdminUser()) { toast('확인은 담임목사만 할 수 있습니다.', true); return; }
   var target = id || '__all__';
   var unread = target === '__all__' ? changeUnreadCount(sheet) : changeUnreadCount(sheet, target);
   if (!unread) return;
@@ -4075,6 +4077,7 @@ function ackChange(sheet, id) {
   });
 }
 function ackMokjangGu() {
+  if (!isAdminUser()) { toast('확인은 담임목사만 할 수 있습니다.', true); return; }
   var gu = state.gu;
   var rows = state.data.mokjang || [];
   var ids = [];
@@ -5085,7 +5088,7 @@ function counselNameHTML(r) {
 function counselCardHTML(r) {
   var id = String(r['ID'] || '');
   var unread = changeUnreadCount('상담기록', id);
-  var ackBtn = unread > 0
+  var ackBtn = (unread > 0 && isAdminUser())
     ? '<button class="btn ghost sm" type="button" data-act="chg-ack" data-tab="상담기록" data-id="' + esc(id) + '" aria-label="' + ackLabel() + '">' + ackLabel() + '</button>'
     : '';
   var when = [String(r['날짜'] || '').trim(), String(r['시각'] || '').trim()].filter(function (v) { return !!v; }).join(' ');
@@ -5272,7 +5275,7 @@ function counselHTML() {
     ? '<div class="dw-warn">상담기록 시트를 읽지 못했습니다: ' + esc(state.data.counselingError) + '</div>' : '';
   var head = '<div class="panel-head"><h2>📞 성도관리</h2>' +
     '<span class="hint">상담 기록 ' + rows.length + '건 · 성도 ' + members.length + '명</span>' +
-    (unread > 0
+    (unread > 0 && isAdminUser()
       ? '<button class="btn ghost sm" type="button" data-act="chg-ack-all" data-tab="상담기록">모두 확인<span class="chg-count">' + unread + '</span></button>'
       : '') +
     '<button class="btn sm primary" type="button" data-act="new-counsel">＋ 상담 기록</button></div>';
@@ -5851,7 +5854,7 @@ function tabCount(key) {
 function tabAlertLabel(reqN, chgN) {
   var bits = [];
   if (reqN > 0) bits.push('미확인 업무요청 ' + reqN + '건');
-  if (chgN > 0) bits.push('미확인 변경 ' + chgN + '건');
+  if (chgN > 0) bits.push(isAdminUser() ? ('미확인 변경 ' + chgN + '건') : ('담임목사 확인 대기 ' + chgN + '건'));
   return bits.length ? bits.join(' · ') : '미확인 알림';
 }
 function renderTabs() {
@@ -5888,7 +5891,7 @@ function renderChangeAlert() {
   if (!parts.length) { el.className = 'change-alert hidden'; el.innerHTML = ''; return; }
   var total = parts.reduce(function (a, p) { return a + p.n; }, 0);
   el.className = 'change-alert';
-  el.innerHTML = '<span class="chg-alert-title">🔔 확인하지 않은 변경 <b>' + total + '</b>건</span>' +
+  el.innerHTML = '<span class="chg-alert-title">' + (isAdminUser() ? '🔔 확인하지 않은 변경' : '🔔 담임목사 확인 대기') + ' <b>' + total + '</b>건</span>' +
     parts.map(function (p) {
       return '<button type="button" class="chg-alert-tab" data-act="tab" data-tab="' + p.key + '">' +
         esc(p.label) + ' <span class="chg-count">' + p.n + '</span></button>';
@@ -7913,6 +7916,10 @@ function isSeniorPastor() {
   return !!state.user && (String(state.user.id || '').trim() === 'pastor' ||
     String(state.user.role || '').trim() === '담임목사');
 }
+/** v54 — 변경 확인은 담임목사(관리자 계정 · 권한 admin)만 할 수 있습니다. */
+function isAdminUser() {
+  return !!(state.user && state.user.perm === 'admin');
+}
 function myUserId() { return String(state.user && state.user.id || '').trim(); }
 
 /**
@@ -8528,7 +8535,7 @@ function workPersonHTML(r, opts) {
   var unread = changeUnreadCount('업무일지', id);
   var who = String(r['작성자'] || '').trim();
   var bodyHTML = b ? linkMembersInHTML(changeTextHTML('업무일지', id, '업무내용', b)) : '업무 내용 없음';
-  var ack = unread > 0
+  var ack = (unread > 0 && isAdminUser())
     ? '<button class="btn ghost sm" type="button" data-act="chg-ack" data-tab="업무일지" data-id="' + esc(id) + '">' + ackLabel() + '</button>'
     : '';
   /* v44 — 그 사람(카드 작성자) 앞으로 온 업무요청 체크리스트를 그 사람의 기록 난 안에 붙입니다.
@@ -9016,7 +9023,7 @@ function dawnDetailHTML(day, e, chg, unread, chgNote) {
           '" placeholder="예: 성탄 새벽, 특별순서"></label>' +
       '</div>' +
       '<div class="dw-dfoot">' + when +
-        (unread > 0 ? '<button class="btn ghost sm dw-ack-btn" type="button" data-act="chg-ack" data-tab="새벽기도" data-id="' + esc(dwId) + '">' + ackLabel() + '</button>' : '') +
+        (unread > 0 && isAdminUser() ? '<button class="btn ghost sm dw-ack-btn" type="button" data-act="chg-ack" data-tab="새벽기도" data-id="' + esc(dwId) + '">' + ackLabel() + '</button>' : '') +
       '</div>' + (chgNote || '') +
     '</td></tr>';
 }
@@ -9186,7 +9193,7 @@ function todayBriefHTML() {
   STAFF.forEach(function (n) { todos += openTodosOf(n).length; });
   return '<div class="today-brief" id="todayBrief">' +
     '<span class="tb">오늘 일정 <b>' + ev + '</b>건</span>' +
-    '<span class="tb">미확인 변경 <b>' + unread + '</b>건</span>' +
+    '<span class="tb">' + (isAdminUser() ? '미확인 변경' : '담임목사 확인 대기') + ' <b>' + unread + '</b>건</span>' +
     '<span class="tb">진행 중 할 일 <b>' + todos + '</b>건</span>' +
     '<span class="tb-hint">— <b>펼치기</b>를 누르면 일정·이슈·직원별 할 일이 모두 나옵니다.</span>' +
   '</div>';
@@ -9275,13 +9282,13 @@ function todayIssuesHTML() {
     if (u > 0) parts.push({ key: key, label: CHANGE_SHEET_LABEL[CHANGE_TAB_SHEET[key]], n: u });
   });
   var total = parts.reduce(function (a, p) { return a + p.n; }, 0);
-  out += '<div class="ht-sub">🔔 확인하지 않은 변경' + (total ? ' <b>' + total + '</b>건' : '') + '</div>';
+  out += '<div class="ht-sub">🔔 ' + (isAdminUser() ? '확인하지 않은 변경' : '담임목사 확인 대기') + (total ? ' <b>' + total + '</b>건' : '') + '</div>';
   out += parts.length
     ? '<div class="td-chips">' + parts.map(function (p) {
         return '<button class="chip" type="button" data-act="tab" data-tab="' + p.key + '">' +
           esc(p.label) + ' <span class="chg-count" data-unread="' + p.n + '">' + p.n + '</span></button>';
       }).join('') + '</div>'
-    : '<div class="hm-empty">확인할 변경이 없습니다.</div>';
+    : '<div class="hm-empty">' + (isAdminUser() ? '확인할 변경이 없습니다.' : '담임목사 확인을 기다리는 변경이 없습니다.') + '</div>';
 
   /* 🏡 진행중 목장 이슈 — 미확인·최근 수정 순으로 몇 곳 */
   var live = (state.data.mokjang || []).filter(function (r) { return mokjangStatus(r) === '진행중'; });
@@ -9839,7 +9846,7 @@ function mokjangHTML() {
         v + '<span class="n">' + n + '</span></button>';
     }).join('') + '</div>';
 
-  var ackAll = guUnread > 0
+  var ackAll = (guUnread > 0 && isAdminUser())
     ? '<button class="btn ghost sm" type="button" data-act="chg-ack-gu" aria-label="' + esc(state.gu) + ' 변경 모두 확인">모두 확인<span class="chg-count">' + guUnread + '</span></button>'
     : '';
 
@@ -9880,7 +9887,7 @@ function mokjangListHTML() {
     var stateBtn = past
       ? '<button class="btn ghost sm mok-state-btn" type="button" data-act="mok-reopen" data-id="' + esc(id) + '" aria-label="' + esc(r['목장']) + ' 다시 진행중으로">다시 진행중</button>'
       : '<button class="btn ghost sm mok-state-btn" type="button" data-act="mok-end" data-id="' + esc(id) + '" aria-label="' + esc(r['목장']) + ' 종료">종료</button>';
-    var ackBtn = unread > 0
+    var ackBtn = (unread > 0 && isAdminUser())
       ? '<button class="btn ghost sm mok-ack-btn" type="button" data-act="chg-ack" data-tab="목장동향" data-id="' + esc(id) + '" aria-label="' + esc(r['목장']) + ' ' + ackLabel() + '">' + ackLabel() + '</button>'
       : '';
     var chips = '';
@@ -10062,7 +10069,7 @@ function departmentFilterHTML(rows) {
 function departmentCardHTML(r) {
   var id = r['ID'];
   var unread = changeUnreadCount('부서보고', id);
-  var ackBtn = unread > 0
+  var ackBtn = (unread > 0 && isAdminUser())
     ? '<button class="btn ghost sm" type="button" data-act="chg-ack" data-tab="부서보고" data-id="' + esc(id) + '" aria-label="' + ackLabel() + '">' + ackLabel() + '</button>'
     : '';
   var dept = String(r['담당부서'] || '').trim();
@@ -10126,7 +10133,7 @@ function departmentHTML() {
     ? '<div class="dw-warn">부서이슈 자료를 읽지 못했습니다: ' + esc(state.data.departmentReportError) + '</div>' : '';
   var head = '<div class="panel-head"><h2>🗂️ 부서이슈</h2>' +
     '<span class="hint">' + rows.length + '건</span>' +
-    (unread > 0
+    (unread > 0 && isAdminUser()
       ? '<button class="btn ghost sm" type="button" data-act="chg-ack-all" data-tab="부서보고">모두 확인<span class="chg-count">' + unread + '</span></button>'
       : '') +
     '<button class="btn sm primary" type="button" data-act="new-department">＋ 부서이슈</button></div>';
@@ -10217,7 +10224,7 @@ function projectCardHTML(p) {
         (unread > 0 ? '<span class="chg-count" data-unread="' + unread + '" aria-label="미확인 수정 ' + unread + '건">' + unread + '</span>' : '') + '</h3>' +
       badge(p['상태'] || '진행중') +
       (changeHasField('프로젝트', pid, '상태') ? '<span class="chg-tag">상태 변경</span>' : '') +
-      (unread > 0 ? '<button class="btn ghost sm" type="button" data-act="chg-ack" data-tab="프로젝트" data-id="' + esc(pid) + '">' + ackLabel() + '</button>' : '') +
+      (unread > 0 && isAdminUser() ? '<button class="btn ghost sm" type="button" data-act="chg-ack" data-tab="프로젝트" data-id="' + esc(pid) + '">' + ackLabel() + '</button>' : '') +
       (p['마감일'] ? '<span class="dday">' + esc(ddayLabel(p['마감일'])) + '</span>' : '') +
     '</div>' +
     (meta.length ? '<div class="proj-meta">' + meta.join('') + '</div>' : '') +
@@ -10697,8 +10704,8 @@ function bulletinHTML() {
 
   return '<div class="stack"><section class="panel b-panel">' +
     '<div class="panel-head"><h2>주보 작업 — 한 주를 한 장으로</h2>' +
-      (unreadB > 0 ? '<span class="chg-count" data-unread="' + unreadB + '">' + unreadB + '</span>' +
-        '<button class="btn ghost sm" type="button" data-act="chg-ack" data-tab="주보작업" data-id="' + esc(curId) + '">' + ackLabel() + '</button>' : '') +
+      (unreadB > 0 ? '<span class="chg-count" data-unread="' + unreadB + '">' + unreadB + '</span>' : '') +
+      (unreadB > 0 && isAdminUser() ? '<button class="btn ghost sm" type="button" data-act="chg-ack" data-tab="주보작업" data-id="' + esc(curId) + '">' + ackLabel() + '</button>' : '') +
       changeSectionAckButton('주보작업') + '</div>' +
     bulletinWeekBarHTML(rows, draft, cur) +
     '<div class="b-bar">' +
