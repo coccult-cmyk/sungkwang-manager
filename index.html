@@ -1642,86 +1642,134 @@
     .todo-add .row2 { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 6px; }
 
     /* ---------- 주보 ---------- */
-    /* 맨 위 주차 선택 바 — 진행 중·예정 주차 / 지난 주차 */
+    /* v50 — 주보 관리 페이지 타이트 개편: 한 눈에 다 보이도록 간격·입력칸을 촘촘하게 */
+    /* 맨 위 주차 선택 바 — 진행 중·예정 주차 / 지난 주차 (한 줄 가로 배치) */
     .b-weeks {
-      margin-bottom: 12px;
-      padding: 10px 11px;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 3px 10px;
+      margin-bottom: 6px;
+      padding: 4px 8px;
       border: 1px solid var(--line);
-      border-radius: 11px;
+      border-radius: 9px;
       background: #f7fafc;
     }
-    .b-wk-head { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; margin-bottom: 8px; }
-    .b-wk-head b { font-size: 13px; color: var(--brand); letter-spacing: -.2px; }
-    .b-wk-head .hint { font-size: 11.5px; color: var(--muted); }
-    .b-wk-group { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: flex-start; }
-    .b-wk-group + .b-wk-group { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); }
-    .b-wk-label { flex: 0 0 auto; min-width: 92px; padding-top: 7px; font-size: 11.5px; font-weight: 700; color: var(--ink-soft); }
+    .b-wk-head { display: flex; flex-wrap: wrap; gap: 2px 6px; align-items: baseline; margin: 0; flex: 0 1 auto; }
+    .b-wk-head b { font-size: 12px; color: var(--brand); letter-spacing: -.2px; white-space: nowrap; }
+    .b-wk-head .hint { font-size: 10.5px; color: var(--muted); }
+    .b-wk-group { display: flex; flex-wrap: wrap; gap: 3px 6px; align-items: center; flex: 1 1 auto; min-width: 0; }
+    .b-wk-group + .b-wk-group { margin: 0; padding: 0 0 0 10px; border-top: none; border-left: 1px dashed var(--line); }
+    .b-wk-label { flex: 0 0 auto; min-width: 0; padding-top: 0; font-size: 10.5px; font-weight: 700; color: var(--ink-soft); white-space: nowrap; }
     .b-wk-label b { color: var(--muted); }
-    .b-wk-chips { flex: 1 1 220px; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+    .b-wk-chips { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; gap: 4px; }
     .b-wk-chip {
-      display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px;
-      max-width: 100%; padding: 6px 10px;
-      border: 1px solid #cfdae4; border-radius: 10px;
+      display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 1px 5px;
+      max-width: 100%; padding: 2px 7px;
+      border: 1px solid #cfdae4; border-radius: 8px;
       background: #fff; color: var(--ink-soft);
-      font-size: 12.5px; font-weight: 600; line-height: 1.35;
+      font-size: 11.5px; font-weight: 600; line-height: 1.3;
       text-align: left; cursor: pointer; touch-action: manipulation;
     }
     .b-wk-chip:hover { background: #f2f7fb; }
     .b-wk-chip .b-wk-date { font-weight: 700; color: var(--brand); }
     .b-wk-chip .b-wk-name { font-weight: 700; color: var(--ink); }
-    .b-wk-chip .b-wk-state { font-size: 11px; color: var(--muted); }
+    .b-wk-chip .b-wk-state { font-size: 10px; color: var(--muted); }
     .b-wk-chip.past { background: #f3f5f7; border-color: #dde4ea; }
     .b-wk-chip.past .b-wk-date { color: #6d8090; }
     .b-wk-chip.on { background: #e8f1f8; border-color: var(--brand); box-shadow: 0 0 0 1px var(--brand) inset; }
-    .b-wk-chip .b-wk-unread { font-size: 10.5px; font-weight: 700; color: #b23a2a; }
-    .b-wk-none { padding-top: 7px; font-size: 12px; color: var(--muted); }
-    .b-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+    .b-wk-chip .b-wk-unread { font-size: 10px; font-weight: 700; color: #b23a2a; }
+    .b-wk-none { padding-top: 0; font-size: 11px; color: var(--muted); }
+    .b-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 6px; }
     .b-bar .b-pick { flex: 1 1 240px; min-width: 0; }
-    .b-bar select { min-height: 44px; }
-    .b-form { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    .b-bar select { min-height: 34px; padding: 4px 9px; font-size: 13px; border-radius: 8px; }
+    .b-bar .btn { min-height: 34px; padding: 5px 12px; font-size: 13px; border-radius: 9px; }
+    .b-form { display: grid; grid-template-columns: 1fr; gap: 5px; }
     .field label { display: block; font-size: 13px; font-weight: 700; color: var(--ink-soft); margin-bottom: 6px; }
     .field .req { color: var(--danger); margin-left: 2px; }
     .field .hint { font-size: 12px; color: var(--muted); margin-top: 5px; }
     .field textarea { min-height: 86px; }
-    /* v41 — 주보 「교회 소식 · 광고」 입력칸은 기본 textarea 높이(110px)의 3배(330px). resize: vertical 은 그대로 */
-    .b-sec textarea[data-bk="교회소식_광고"] { min-height: 330px; }
-    .b-sec { border: 1px solid var(--line); border-radius: 11px; padding: 10px 11px; background: #fcfdfe; }
-    .b-sec h3 { font-size: 13.5px; font-weight: 700; color: var(--brand); margin-bottom: 2px; letter-spacing: -.2px; }
-    .b-sec .hint { font-size: 11.5px; color: var(--muted); margin-bottom: 6px; }
+    .b-panel { padding: 9px 11px 8px; }
+    .b-panel .panel-head { margin-bottom: 5px; }
+
+    /* v50 — 머리 4칸(주차·주일 날짜·상태·비고): 휴대폰 2×2 · 넓은 화면 한 줄 */
+    .b-meta-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 6px; align-items: end; }
+    .b-meta-grid .bf { min-width: 0; }
+    .b-meta-grid .bf > label { display: block; margin-bottom: 1px; font-size: 11.5px; line-height: 1.25; color: var(--ink-soft); }
+    .b-meta-grid .bf input, .b-meta-grid .bf select { min-height: 38px; padding: 4px 8px; border-radius: 8px; }
+
+    /* v50 — 예배(1·2부) · 수요 · 아둘람 · 소식/교역자 일정: 넓은 화면에서 나란히 */
+    .b-worship-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; align-items: start; }
+    .b-text-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; }
+    .b-worship-grid .b-sec, .b-text-grid .b-sec { min-width: 0; }
+
+    .b-sec { border: 1px solid var(--line); border-radius: 9px; padding: 5px 7px; background: #fcfdfe; }
+    .b-sec h3 { display: inline; font-size: 12.5px; font-weight: 700; color: var(--brand); margin: 0 5px 0 0; letter-spacing: -.2px; }
+    .b-sec .hint { display: inline; font-size: 10.5px; color: var(--muted); }
+    /* v50 — 교회 소식·광고 330px → 104px(4줄 정도) · 교역자 일정은 넓은 화면에서 나란히 104px. resize: vertical 그대로 */
+    .b-sec textarea { display: block; margin-top: 3px; min-height: 76px; padding: 5px 7px; font-size: 13px; line-height: 1.45; border-radius: 8px; }
+    .b-sec textarea[data-bk="교회소식_광고"] { min-height: 104px; }
+    .b-sec .chg-row { margin-top: 3px; padding: 3px 6px; font-size: 11.5px; }
     /* 예배 1부·2부 — 이름·본문·설교제목만 적는 좌우 두 칸 */
     .bw-grid {
       display: grid;
-      grid-template-columns: 58px minmax(0, 1fr) minmax(0, 1fr);
-      gap: 8px;
+      grid-template-columns: 46px minmax(0, 1fr) minmax(0, 1fr);
+      gap: 3px 4px;
       align-items: center;
+      margin-top: 3px;
     }
-    .bw-h { font-size: 11.5px; font-weight: 700; color: var(--muted); padding-bottom: 2px; }
-    .bw-r { font-size: 12.5px; font-weight: 700; color: var(--ink-soft); letter-spacing: -.2px; }
-    .bw-grid input { width: 100%; min-width: 0; min-height: 42px; }
+    .bw-h { font-size: 10.5px; font-weight: 700; color: var(--muted); padding-bottom: 0; }
+    .bw-r { font-size: 10.5px; font-weight: 700; color: var(--ink-soft); letter-spacing: -.2px; line-height: 1.15; word-break: keep-all; }
+    .bw-grid input { width: 100%; min-width: 0; min-height: 36px; padding: 3px 6px; font-size: 13px; border-radius: 7px; }
     /* 수요기도회 · 아둘람기도회 (v35) — 1·2부로 나뉘지 않는 기도회라 기도·본문·설교제목 한 벌 */
-    .bw-grid.bw-one { grid-template-columns: 58px minmax(0, 1fr); }
+    .bw-grid.bw-one { grid-template-columns: 54px minmax(0, 1fr); }
     /* v40 — 수요·아둘람 제목 칸 · 다음주 기도 순서자 예고 · 지난주 예고 자동 반영 표시 */
     .bw-grid input.bw-auto { background: #fffcf0; border-color: #f0d9a6; }
     .bw-carry-note {
-      margin-top: 6px; font-size: 11.5px; font-weight: 700; color: #8a6d1f;
-      background: #fff8e1; border: 1px solid #f0d9a6; border-radius: 8px;
-      padding: 5px 8px; line-height: 1.45; word-break: break-word;
+      margin-top: 4px; font-size: 10.5px; font-weight: 700; color: #8a6d1f;
+      background: #fff8e1; border: 1px solid #f0d9a6; border-radius: 7px;
+      padding: 3px 6px; line-height: 1.4; word-break: break-word;
     }
     .bw-carry-note .hint { font-weight: 600; color: #a1884a; }
-    @media (max-width: 430px) {
-      .bw-grid { grid-template-columns: 46px minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
-      .bw-grid.bw-one { grid-template-columns: 46px minmax(0, 1fr); }
-      .bw-r { font-size: 12px; }
+    @media (max-width: 600px) {
+      .b-wk-head .hint { display: none; }
+      .b-wk-group + .b-wk-group { flex-basis: 100%; padding-left: 0; border-left: none; }
+      .b-bar .b-pick { flex: 1 1 140px; }
+      .b-bar .btn { flex: 0 0 auto; padding: 5px 9px; font-size: 12.5px; }
+      .b-save { gap: 4px; }
+      .b-save .bul-push-chk { flex: 1 1 100%; order: -1; margin-right: 0; font-size: 11.5px; }
     }
-    .b-meta { font-size: 12px; color: var(--muted); font-weight: 600; }
+    @media (max-width: 430px) {
+      .bw-grid { grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1fr); gap: 3px 4px; }
+      .bw-grid.bw-one { grid-template-columns: 52px minmax(0, 1fr); }
+      .bw-r { font-size: 10px; }
+    }
+    @media (min-width: 600px) {
+      .b-worship-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+      .b-worship-grid > .bw-main { grid-column: 1 / -1; }
+    }
+    @media (min-width: 860px) {
+      .b-meta-grid { grid-template-columns: minmax(0, 1.5fr) 176px 96px minmax(0, 1.9fr); gap: 4px 8px; align-items: center; }
+      .b-meta-grid .bf { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 5px; }
+      .b-meta-grid .bf > label { margin: 0; white-space: nowrap; }
+      .b-meta-grid .bf input, .b-meta-grid .bf select { min-height: 32px; padding: 2px 7px; font-size: 13px; }
+      .b-text-grid { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 8px; }
+      .b-text-grid .b-sec textarea { min-height: 104px; }
+      .bw-grid { grid-template-columns: 52px minmax(0, 1fr) minmax(0, 1fr); gap: 3px 5px; }
+      .bw-grid.bw-one { grid-template-columns: 60px minmax(0, 1fr); }
+      .bw-grid input { min-height: 30px; }
+    }
+    @media (min-width: 900px) {
+      .b-worship-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr); }
+      .b-worship-grid > .bw-main { grid-column: auto; }
+    }
+    .b-meta { font-size: 11px; color: var(--muted); font-weight: 600; }
     .b-save {
       position: sticky;
       bottom: 0;
-      display: flex; gap: 8px; align-items: center;
-      padding: 10px 0 calc(10px + var(--safe-b));
+      display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+      padding: 5px 0 calc(5px + var(--safe-b));
       background: linear-gradient(180deg, rgba(242, 245, 248, 0), #f2f5f8 42%);
     }
     .b-save .spacer { flex: 1 1 auto; }
+    .b-save .btn { min-height: 34px; padding: 5px 14px; font-size: 13px; border-radius: 9px; }
 
     /* ============================================================
        빈 화면 · 로딩
@@ -1867,8 +1915,8 @@
       .week-grid > .cal-cell { min-height: max(220px, var(--cal-cell-min)); }
       .cal-evbar { font-size: 11px; line-height: 16px; }
       .week-dnum { font-size: 12px; }
-      .b-form { grid-template-columns: 1fr 1fr; gap: 14px; }
-      .field.full, .b-sec.full, .b-bar, .b-meta.full, .b-save { grid-column: 1 / -1; }
+      .b-form { grid-template-columns: 1fr 1fr; gap: 6px 8px; }
+      .field.full, .b-sec.full, .b-bar, .b-meta.full, .b-save, .b-meta-grid.full, .b-worship-grid.full, .b-text-grid.full, .b-form-note.full { grid-column: 1 / -1; }
       .modal { align-items: center; padding: 24px; }
       .modal-card { max-width: 640px; border-radius: 18px; max-height: 86vh; }
       .modal-body { grid-template-columns: 1fr 1fr; gap: 16px; }
@@ -2862,7 +2910,8 @@
     .push-notice-pick label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
     .pnp-row { display: flex; gap: 6px; flex-wrap: wrap; }
     .pnp-row select { flex: 1 1 180px; min-width: 0; }
-    .bul-push-chk { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--ink-soft); margin-right: auto; cursor: pointer; }
+    .bul-push-chk { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: var(--ink-soft); margin-right: auto; cursor: pointer; }
+    .bul-push-chk input[type="checkbox"] { width: 18px; height: 18px; min-height: 0; margin: 0; padding: 0; flex: 0 0 auto; accent-color: var(--brand-soft); cursor: pointer; }
 
     /* ============================================================
        v47 — 버튼 실행 중 스피너 (돌아가는 원형 표시)
@@ -10279,7 +10328,7 @@ function bulletinHTML() {
   /* v41 — sec() 에 rows 를 넘기면 textarea 에 rows 속성이 붙습니다(교회 소식: 기본 2 → 6, 3배) */
   function sec(key, label, hint, val, rows) {
     var chg = curId && changeHasField('주보작업', curId, key);
-    return '<div class="b-sec full' + (chg ? ' chg-sec' : '') + '"><h3>' + esc(label) + '</h3>' +
+    return '<div class="b-sec' + (chg ? ' chg-sec' : '') + '"><h3>' + esc(label) + '</h3>' +
       '<div class="hint">' + esc(hint) + '</div>' +
       '<textarea data-bk="' + key + '"' + (rows ? ' rows="' + rows + '"' : '') + ' aria-label="' + esc(label) + '" placeholder="' + esc(hint) + '">' +
       esc(val || '') + '</textarea>' +
@@ -10320,8 +10369,8 @@ function bulletinHTML() {
     }).join('') + fieldNote('다음주1부기도') + fieldNote('다음주2부기도');
   }
   var worshipSec =
-    '<div class="b-sec full"><h3>예배 — 1부 · 2부</h3>' +
-      '<div class="hint">기도는 이름만, 본문과 설교제목은 그대로 적습니다. 맨 아래 “다음주 기도”에 적은 분은 다음 주 주보의 기도자 칸으로 자동으로 넘어갑니다.</div>' +
+    '<div class="b-sec bw-main"><h3>예배 — 1부 · 2부</h3>' +
+      '<div class="hint">기도는 이름만 · 본문·설교제목은 그대로 · “다음주 기도”는 다음 주 기도자 칸으로 자동 이월</div>' +
       '<div class="bw-grid">' +
         '<span class="bw-h"></span><span class="bw-h">1부</span><span class="bw-h">2부</span>' +
         WORSHIP_ROWS.map(function (row) {
@@ -10341,10 +10390,10 @@ function bulletinHTML() {
    *   · v40 — 맨 위 “제목”(수요아카데미·도고기도회 등 기도회 이름)과 맨 아래 “다음주 기도” 순서자 예고를 더했습니다. */
   var PRAYER_MEETINGS = [
     { label: '수요기도회', prefix: '수요기도회_', nextKey: '다음주수요기도',
-      hint: '수요기도회의 제목(예: 수요아카데미) · 기도자 · 본문 · 설교제목을 적고, 맨 아래에 다음주 기도 순서자를 예고합니다.',
+      hint: '제목(예: 수요아카데미) · 기도 · 본문 · 설교제목 · 맨 아래 다음주 기도 순서자',
       titlePh: '예: 수요아카데미, 수요기도회' },
     { label: '아둘람기도회', prefix: '아둘람기도회_', nextKey: '다음주금요기도',
-      hint: '아둘람기도회의 제목(예: 도고기도회) · 기도자 · 본문 · 설교제목을 적고, 맨 아래에 다음주 기도 순서자를 예고합니다.',
+      hint: '제목(예: 도고기도회) · 기도 · 본문 · 설교제목 · 맨 아래 다음주 기도 순서자',
       titlePh: '예: 도고기도회, 아둘람기도회' }
   ];
   var PRAYER_ROW_LABELS = ['제목', '기도', '본문', '설교제목'];
@@ -10358,7 +10407,7 @@ function bulletinHTML() {
     }).join('') +
       '<span class="bw-r">다음주 기도</span>' +
       worshipCell(m.nextKey, m.label + ' 다음주 기도', '예: 다음주 기도자');
-    return '<div class="b-sec full"><h3>' + esc(m.label) + '</h3>' +
+    return '<div class="b-sec"><h3>' + esc(m.label) + '</h3>' +
         '<div class="hint">' + esc(m.hint) + '</div>' +
         '<div class="bw-grid bw-one">' + rows + '</div>' +
         allKeys.map(fieldNote).join('') +
@@ -10372,7 +10421,9 @@ function bulletinHTML() {
       (cur['ID'] ? ' · ' + esc(cur['ID']) : '') + '</div>';
   }
 
-  return '<div class="stack"><section class="panel">' +
+  var noteRow = curId ? changeInlineNoteHTML('주보작업', curId, '비고', d['비고'] || '') : '';
+
+  return '<div class="stack"><section class="panel b-panel">' +
     '<div class="panel-head"><h2>주보 작업 — 한 주를 한 장으로</h2>' +
       (unreadB > 0 ? '<span class="chg-count" data-unread="' + unreadB + '">' + unreadB + '</span>' +
         '<button class="btn ghost sm" type="button" data-act="chg-ack" data-tab="주보작업" data-id="' + esc(curId) + '">' + ackLabel() + '</button>' : '') +
@@ -10383,23 +10434,29 @@ function bulletinHTML() {
       '<button class="btn primary" type="button" data-act="bul-new">＋ 새 주보 만들기</button>' +
     '</div>' +
     '<form class="b-form" id="bForm" onsubmit="return false;">' +
-      '<div class="field"><label for="b_week">주차 <span class="hint" style="display:inline">(예: 대림절 넷째 주일)</span></label>' +
-        '<input class="' + (curId && changeHasField('주보작업', curId, '주차') ? 'chg-input' : '') + '" id="b_week" data-bk="주차" type="text" value="' + esc(d['주차'] || '') + '"></div>' +
-      '<div class="field"><label for="b_date">주일 날짜</label>' +
-        '<input class="' + (curId && changeHasField('주보작업', curId, '주일날짜') ? 'chg-input' : '') + '" id="b_date" data-bk="주일날짜" type="date" value="' + esc(d['주일날짜'] || '') + '"></div>' +
-      '<div class="field"><label for="b_status">상태</label>' +
-        '<select class="' + (curId && changeHasField('주보작업', curId, '상태') ? 'chg-input' : '') + '" id="b_status" data-bk="상태">' +
-          ['대기', '진행중', '완료', '보류'].map(function (o) {
-            return '<option value="' + o + '"' + (String(d['상태'] || '') === o ? ' selected' : '') + '>' + o + '</option>';
-          }).join('') +
-        '</select></div>' +
-      '<div class="field"><label for="b_note">비고</label>' +
-        '<input class="' + (curId && changeHasField('주보작업', curId, '비고') ? 'chg-input' : '') + '" id="b_note" data-bk="비고" type="text" value="' + esc(d['비고'] || '') + '" placeholder="예: 71권 51호"></div>' +
-      (curId ? changeInlineNoteHTML('주보작업', curId, '비고', d['비고'] || '') : '') +
-      worshipSec +
-      prayerSec +
-      sec('교회소식_광고', '교회 소식 · 광고', '주보 광고란에 들어갈 소식', d['교회소식_광고'], 6) +
-      sec('교역자 일정', '교역자 일정', '교역자 일정과 심방·동향', d['교역자 일정']) +
+      /* v50 — 머리 4칸(주차·주일 날짜·상태·비고)을 휴대폰 2×2 · 넓은 화면 한 줄로 압축 */
+      '<div class="b-meta-grid full">' +
+        '<div class="field bf bf-week"><label for="b_week">주차</label>' +
+          '<input class="' + (curId && changeHasField('주보작업', curId, '주차') ? 'chg-input' : '') + '" id="b_week" data-bk="주차" type="text" value="' + esc(d['주차'] || '') + '" placeholder="예: 대림절 넷째 주일" aria-label="주차 (예: 대림절 넷째 주일)"></div>' +
+        '<div class="field bf bf-date"><label for="b_date">주일 날짜</label>' +
+          '<input class="' + (curId && changeHasField('주보작업', curId, '주일날짜') ? 'chg-input' : '') + '" id="b_date" data-bk="주일날짜" type="date" value="' + esc(d['주일날짜'] || '') + '"></div>' +
+        '<div class="field bf bf-status"><label for="b_status">상태</label>' +
+          '<select class="' + (curId && changeHasField('주보작업', curId, '상태') ? 'chg-input' : '') + '" id="b_status" data-bk="상태">' +
+            ['대기', '진행중', '완료', '보류'].map(function (o) {
+              return '<option value="' + o + '"' + (String(d['상태'] || '') === o ? ' selected' : '') + '>' + o + '</option>';
+            }).join('') +
+          '</select></div>' +
+        '<div class="field bf bf-note"><label for="b_note">비고</label>' +
+          '<input class="' + (curId && changeHasField('주보작업', curId, '비고') ? 'chg-input' : '') + '" id="b_note" data-bk="비고" type="text" value="' + esc(d['비고'] || '') + '" placeholder="예: 71권 51호"></div>' +
+      '</div>' +
+      (noteRow ? '<div class="b-form-note full">' + noteRow + '</div>' : '') +
+      /* v50 — 예배(1·2부) · 수요 · 아둘람을 넓은 화면에서 나란히 3열로 압축 */
+      '<div class="b-worship-grid full">' + worshipSec + prayerSec + '</div>' +
+      /* v50 — 교회 소식·광고와 교역자 일정을 나란히, 입력칸은 4줄 정도(104px)로 */
+      '<div class="b-text-grid full">' +
+        sec('교회소식_광고', '교회 소식 · 광고', '주보 광고란에 들어갈 소식', d['교회소식_광고'], 4) +
+        sec('교역자 일정', '교역자 일정', '교역자 일정과 심방·동향', d['교역자 일정'], 3) +
+      '</div>' +
       meta +
       '<div class="b-save full">' +
         '<span class="spacer"></span>' +
