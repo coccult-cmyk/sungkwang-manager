@@ -1736,6 +1736,47 @@
       padding: 3px 6px; line-height: 1.4; word-break: break-word;
     }
     .bw-carry-note .hint { font-weight: 600; color: #a1884a; }
+
+    /* ---------- v52 — 주보작업 하단 «지난 회차 최근 2개» 요약 카드 ---------- */
+    /* 저장·삭제 바 아래, 지금 편집 중인 주차보다 앞선 회차 두 개를 컴팩트 카드로 (PC 2열 · 모바일 1열) */
+    .b-recent-wrap { margin-top: 8px; padding-top: 7px; border-top: 1px dashed var(--line); }
+    .b-recent-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin-bottom: 4px; }
+    .b-recent-head b { font-size: 12.5px; color: var(--brand); letter-spacing: -.2px; }
+    .b-recent-head .hint { font-size: 10.5px; color: var(--muted); }
+    .b-recent-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; }
+    .b-recent-card {
+      min-width: 0; padding: 6px 8px 7px;
+      border: 1px solid var(--line); border-radius: 9px; background: #f8fafc;
+    }
+    .br-top { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 6px; margin-bottom: 4px; }
+    .br-date { font-size: 12.5px; font-weight: 800; color: var(--brand); white-space: nowrap; }
+    .br-week { min-width: 0; font-size: 12.5px; font-weight: 700; color: var(--ink); word-break: keep-all; }
+    .b-recent-card .badge { font-size: 10px; padding: 1px 7px; }
+    .br-note {
+      font-size: 10.5px; font-weight: 700; color: #6b5717;
+      background: #fff8e1; border: 1px solid #f0d9a6; border-radius: 999px;
+      padding: 1px 7px; white-space: nowrap;
+    }
+    .br-open {
+      margin-left: auto; min-height: 26px; padding: 2px 8px;
+      font-size: 11.5px; font-weight: 700; border-radius: 7px;
+      border-color: #cfdae4; color: var(--brand); background: #fff; white-space: nowrap;
+    }
+    .br-body { display: grid; gap: 2px; }
+    .br-row { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 4px; align-items: baseline; font-size: 11.5px; line-height: 1.42; }
+    .br-k { font-size: 10.5px; font-weight: 800; color: var(--ink-soft); letter-spacing: -.2px; white-space: nowrap; }
+    .br-v { min-width: 0; color: var(--ink); overflow-wrap: anywhere; word-break: keep-all; }
+    .br-i { display: inline; }
+    .br-lbl { margin-right: 1px; font-size: 10px; font-weight: 700; color: var(--muted); }
+    .br-i-title { font-weight: 700; color: var(--brand); }
+    .br-sep { margin: 0 3px; color: #b7c4cf; }
+    .br-row-news { margin-top: 3px; padding-top: 3px; border-top: 1px dashed var(--line); }
+    .br-news {
+      color: var(--ink-soft); white-space: pre-line;
+      display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
+    }
+    .br-none { font-size: 11px; color: var(--muted); }
+    .b-recent-empty { padding: 7px 4px; font-size: 12px; color: var(--muted); }
     @media (max-width: 600px) {
       .b-wk-head .hint { display: none; }
       .b-wk-group + .b-wk-group { flex-basis: 100%; padding-left: 0; border-left: none; }
@@ -1743,6 +1784,8 @@
       .b-bar .btn { flex: 0 0 auto; padding: 5px 9px; font-size: 12.5px; }
       .b-save { gap: 4px; }
       .b-save .bul-push-chk { flex: 1 1 100%; order: -1; margin-right: 0; font-size: 11.5px; }
+      /* v52 — 지난 회차 최근 2개: 휴대폰은 1열 · 안내줄 숨김 */
+      .b-recent-head .hint { display: none; }
     }
     @media (max-width: 430px) {
       .bw-grid { grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1fr); gap: 3px 4px; }
@@ -1767,6 +1810,9 @@
       .bw-grid { grid-template-columns: 52px minmax(0, 1fr) minmax(0, 1fr); gap: 3px 5px; }
       .bw-grid.bw-one { grid-template-columns: 60px minmax(0, 1fr); }
       .bw-grid input { min-height: 30px; }
+      /* v52 — 지난 회차 최근 2개: 넓은 화면(≥860px)은 두 장 나란히 */
+      .b-recent-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start; }
+      .br-open:hover { background: #f2f7fb; }
     }
     @media (min-width: 900px) {
       .b-worship-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr); }
@@ -10403,6 +10449,93 @@ function bulletinWeekBarHTML(rows, draft, cur) {
   '</div>';
 }
 
+/* ==============================================================
+ * v52 — 주보작업 하단 «지난 회차 최근 2개» 요약 카드
+ *   · 지금 고른 주차보다 앞선 회차 중 주일날짜가 가장 최근인 두 개 (새 주보면 최근 날짜순 위 2개)
+ *   · 카드: 주일날짜 · 주차 · 상태 · 권수/호수 · [이 주보 열기](bul-week) + 1·2부 · 수요/아둘람 · 교회 소식·광고 미리보기
+ * ============================================================== */
+var BULLETIN_RECENT_N = 2;
+
+/** 지난 회차 최근 2개 — 현재 주차(curId · curDate)보다 이전 날짜. 새 주보(draft)이면 최근 주일 날짜순 상위 2개 */
+function bulletinRecentRows(rows, curId, curDate, draft) {
+  var list = rows || [];
+  if (draft) return bulletinSorted(list).slice(0, BULLETIN_RECENT_N);
+  var cutoff = String(curDate || '').trim();
+  var cur = String(curId || '').trim();
+  var before = list.filter(function (r) {
+    if (cur && String(r['ID'] || '').trim() === cur) return false;
+    var d = String(r['주일날짜'] || '').trim();
+    if (!d) return false;
+    return !cutoff || d < cutoff;
+  });
+  return bulletinSorted(before).slice(0, BULLETIN_RECENT_N);
+}
+
+/** 카드의 한 줄 — 값이 있는 항목만 «라벨 값» 꼴로 이어 붙입니다 (아무 값도 없으면 빈 윤자) */
+function bulletinRecentLineHTML(label, items) {
+  var got = [];
+  (items || []).forEach(function (it) {
+    var v = String(it[1] == null ? '' : it[1]).trim();
+    if (!v) return;
+    if (it[0]) {
+      got.push('<span class="br-i"><span class="br-lbl">' + esc(it[0]) + '</span> ' + esc(v) + '</span>');
+    } else {
+      got.push('<span class="br-i br-i-title">' + esc(v) + '</span>');
+    }
+  });
+  if (!got.length) return '';
+  return '<div class="br-row"><span class="br-k">' + esc(label) + '</span>' +
+    '<span class="br-v">' + got.join('<span class="br-sep">·</span>') + '</span></div>';
+}
+
+/** 지난 회차 카드 한 장 */
+function bulletinRecentCardHTML(r) {
+  r = r || {};
+  var date = String(r['주일날짜'] || '').trim();
+  var week = String(r['주차'] || '').trim();
+  var status = String(r['상태'] || '').trim() || '대기';
+  var np = bulletinNoteParts(r['비고'] || '');
+  var note = [np.vol, np.issue].filter(function (x) { return !!x; }).join(' ');
+  var lines = [
+    bulletinRecentLineHTML('1부', [['기도', r['기도1부']], ['본문', r['본문1부']], ['설교', r['설교1부']]]),
+    bulletinRecentLineHTML('2부', [['기도', r['기도2부']], ['본문', r['본문2부']], ['설교', r['설교2부']]]),
+    bulletinRecentLineHTML('수요', [['', r['수요기도회_제목']], ['기도', r['수요기도회_기도']], ['본문', r['수요기도회_본문']], ['설교', r['수요기도회_설교']]]),
+    bulletinRecentLineHTML('아둘람', [['', r['아둘람기도회_제목']], ['기도', r['아둘람기도회_기도']], ['본문', r['아둘람기도회_본문']], ['설교', r['아둘람기도회_설교']]])
+  ].join('');
+  var news = String(r['교회소식_광고'] || '').trim();
+  var newsHtml = news
+    ? '<div class="br-row br-row-news"><span class="br-k">소식</span><span class="br-v br-news">' + esc(news) + '</span></div>'
+    : '';
+  var body = lines + newsHtml;
+  return '<article class="b-recent-card" data-recent-id="' + esc(r['ID'] || '') + '">' +
+    '<div class="br-top">' +
+      '<span class="br-date">' + esc(date || '날짜 없음') + '</span>' +
+      (week ? '<span class="br-week">' + esc(week) + '</span>' : '') +
+      badge(status) +
+      (note ? '<span class="br-note">' + esc(note) + '</span>' : '') +
+      '<button class="btn sm br-open" type="button" data-act="bul-week" data-id="' + esc(r['ID'] || '') + '">이 주보 열기</button>' +
+    '</div>' +
+    '<div class="br-body">' +
+      (body || '<div class="br-none">기록된 예배 내용이 없습니다.</div>') +
+    '</div>' +
+  '</article>';
+}
+
+/** «지난 회차 최근 2개» 영역 — 저장·삭제 바 아래에 붙습니다 */
+function bulletinRecentHTML(rows, draft, cur) {
+  var curId = (!draft && cur) ? String(cur['ID'] || '') : '';
+  var curDate = (!draft && cur) ? String(cur['주일날짜'] || '').trim() : '';
+  var list = bulletinRecentRows(rows, curId, curDate, draft);
+  return '<div class="b-recent-wrap" role="region" aria-label="지난 회차 최근 2개">' +
+    '<div class="b-recent-head"><b>지난 회차 최근 2개</b>' +
+      '<span class="hint">' + (draft ? '최근 주일 날짜순입니다.' : '지금 주차보다 앞선 회차입니다.') +
+        ' 「이 주보 열기」를 누르면 그 주보로 바로 바뀝니다.</span></div>' +
+    (list.length
+      ? '<div class="b-recent-grid">' + list.map(bulletinRecentCardHTML).join('') + '</div>'
+      : '<div class="b-recent-empty">이전 주보 기록이 없습니다.</div>') +
+  '</div>';
+}
+
 function currentBulletin() {
   var rows = state.data.bulletin || [];
   if (state.bul.draft) return null;
@@ -10588,6 +10721,8 @@ function bulletinHTML() {
         '<button class="btn primary" type="button" data-act="bul-save">' + (draft ? '이 주보 저장' : '저장') + '</button>' +
       '</div>' +
     '</form>' +
+    /* v52 — 저장·삭제 바 아래 «지난 회차 최근 2개» 요약 카드 */
+    bulletinRecentHTML(rows, draft, cur) +
   '</section></div>';
 }
 
