@@ -1168,6 +1168,20 @@
       white-space: nowrap; touch-action: manipulation;
     }
     .ev-del:hover, .ev-del:active { background: #fdecec; }
+    /* v53 — 하루 보기 일정 수정 단추(교역자·직원 모두) · 수정·삭제를 한 묶음으로 나란히 */
+    .ev-acts { flex: 0 0 auto; align-self: center; display: inline-flex; align-items: center; gap: 4px; }
+    .ev-edit {
+      flex: 0 0 auto; align-self: center; min-height: 32px; padding: 0 9px;
+      border: 1px solid #c5d8e6; border-radius: 8px; background: #f3f8fc;
+      color: var(--brand-soft); font-size: 12px; font-weight: 700; cursor: pointer;
+      white-space: nowrap; touch-action: manipulation;
+    }
+    .ev-edit:hover, .ev-edit:active { background: #e6f1f9; }
+    .ev-rec-note {
+      margin: 0 0 10px; padding: 8px 10px; border-radius: 9px;
+      border: 1px solid #d9cdf0; background: #f6f2fd; color: #4d3688;
+      font-size: 12.5px; font-weight: 700; line-height: 1.45;
+    }
     .cal-note { margin-top: 10px; font-size: 11.5px; color: var(--muted); line-height: 1.5; }
     .cal-note .ctag { font-size: 10.5px; line-height: 15px; padding: 0 6px; border-radius: 999px; vertical-align: 1px; }
     .cal-empty { padding: 18px 8px; text-align: center; color: var(--muted); font-size: 13.5px; }
@@ -3050,6 +3064,11 @@
       .todo-item .tick { width: 28px; height: 28px; min-width: 28px; }
       .todo-item .t-del { width: 32px; height: 32px; min-width: 32px; }
       .ev-del { min-height: 38px; padding: 0 10px; font-size: 12.5px; }
+      /* v53 — 모바일 하루 보기: 제목 줄 아래 오른쪽에 [✏️ 수정] [🗑 삭제] 나란히 */
+      .ev-edit { min-height: 38px; padding: 0 10px; font-size: 12.5px; }
+      .ev-item { flex-wrap: wrap; row-gap: 6px; }
+      .ev-item .ti { flex: 1 1 120px; min-width: 0; }
+      .ev-acts { flex: 1 1 100%; justify-content: flex-end; }
       .tel-link { padding: 4px 9px 4px 8px; }
       .mem-tels .tel-link { padding: 4px 8px 4px 7px; }
 
@@ -3660,7 +3679,7 @@ var state = {
   att: { month: todayStr().slice(0, 7), data: null, loading: false, error: '' },
   /* 📅 교회 업무 달력 — v34부터 접기/펼치기, 기본은 접힘 */
   cal: { view: 'month', cursor: todayStr(), events: [], key: '', loading: false, error: '', fold: true },
-  ev: { pastor: '', date: '' },
+  ev: { pastor: '', date: '', editingId: '' },
   bul: { id: null, draft: false },
   /* 🎯 완료된 프로젝트 — 진행 중 아래 접이식 칸의 펼침 여부 (v35 · 기본은 접힘) */
   proj: { doneOpen: false },
@@ -7638,6 +7657,7 @@ function calendarPanelHTML() {
     '<div id="calArea">' + calBodyHTML() + '</div>' +
     '<div class="cal-note">‘성광교회 업무/일정’ 달력에서 불러오고, <b>＋ 일정</b>으로 이 달력에 새 일정을 추가할 수 있습니다. 날짜를 누르면 그날 일정을 하루 단위로 봅니다(하루 보기의 <b>＋ 이 날 일정</b>도 같은 날짜로 열립니다).<br>' +
       '하루 보기에서 담임목사(관리자)에게는 일정마다 <b>🗑 삭제</b>가 보입니다 — 확인한 뒤 그 달력에서 지우고, 반복 일정은 그 날짜의 일정만 삭제합니다.<br>' +
+      '일정마다 <b>✏️ 수정</b>으로 제목·날짜·시간·장소·메모를 고칠 수 있습니다(교역자·직원 모두 · 반복 일정은 그 날짜만 수정).<br>' +
       '일정 제목·설명에 교역자 이름이 있으면 그 교역자 색으로 보입니다. 이름이 없는 일정은 기본 색입니다.<br>' +
       '<b style="color:var(--red)">빨간 날짜</b>는 법정 공휴일(2026~2028년, 대체공휴일 포함)이고, 날짜 아래 <span class="ctag hol">공휴일</span> 배지에 이름이 붙습니다. ' +
       '<span class="ctag season">교회 절기</span> 배지는 대림절·사순절·부활절·성령강림절 등 교회력 절기를 부활절 계산으로 자동 표시합니다(연도 제한 없음).</div>' +
@@ -7850,15 +7870,17 @@ function calDayHTML() {
   return head + '<div class="ev-list">' + list.map(function (e) {
     var t = e.allDay ? '종일' : (e.startTime + (e.endTime ? '–' + e.endTime : ''));
     var p = calPastorOf(e);
+    /* v53 — 하루 보기 일정 수정(교역자·관리자 모두) · 삭제는 관리자만(그대로) */
+    var editBtn = '<button class="ev-edit" type="button" data-act="ev-edit" data-id="' + esc(e.id || '') + '" aria-label="' + esc(e.title || '일정') + ' 수정" title="일정 수정">✏️ 수정</button>';
     var delBtn = canDelete ? '<button class="ev-del" type="button" data-act="ev-delete" data-id="' + esc(e.id || '') + '" aria-label="' + esc(e.title || '일정') + ' 삭제" title="일정 삭제">🗑 삭제</button>' : '';
     return '<div class="ev-item' + (p ? ' p-' + p.key : '') + '">' +
       '<span class="t' + (e.allDay ? ' allday' : '') + '">' + esc(t) + '</span>' +
       '<span class="ti">' + (p ? '<i class="pdot p-' + p.key + '" aria-hidden="true"></i>' : '') + linkMembersInHTML(esc(e.title)) +
         (p ? '<span class="pwho p-' + p.key + '">' + esc(p.label) + '</span>' : '') +
-        (e.recurring ? '<span class="ev-rec" title="반복 일정 — 이 날짜의 일정만 삭제됩니다">🔁 반복</span>' : '') +
+        (e.recurring ? '<span class="ev-rec" title="반복 일정 — 이 날짜의 일정만 수정·삭제됩니다">🔁 반복</span>' : '') +
         (e.location ? '<span class="sub">📍 ' + linkMembersInHTML(esc(e.location)) + '</span>' : '') +
         (e.description ? '<span class="sub">' + linkMembersInHTML(esc(e.description)) + '</span>' : '') +
-      '</span>' + delBtn + '</div>';
+      '</span>' + '<span class="ev-acts">' + editBtn + delBtn + '</span></div>';
   }).join('') + '</div>';
 }
 
@@ -10842,51 +10864,86 @@ function evSetPastor(value) {
   if (box) box.innerHTML = evPastorChipsHTML();
 }
 
-/** 일정 추가 모달 — date(시작일)가 기본 선택됩니다. */
-function openEventEditor(date) {
+/** 이벤트 설명 끝의 '담당: 이름' 으로 고른 교역자 색 칩을 찾습니다(없으면 ''). */
+function evPastorOfDescription(description) {
+  var m = String(description || '').match(/담당\s*:\s*([^\n]+)/);
+  var name = m ? String(m[1]).trim() : '';
+  for (var i = 0; i < CAL_PASTORS.length; i++) {
+    if (CAL_PASTORS[i].label === name) return name;
+  }
+  return '';
+}
+
+/**
+ * 일정 모달을 엽니다(v53 — 추가·수정 공용).
+ *   · date 만 주면 «일정 추가» (새 일정 · 시작일 기본값)
+ *   · editEv 를 주면 «일정 수정» — 기존 값(제목·종일·날짜·시각·장소·설명·교역자 색)을 채우고
+ *     반복 일정이면 «이 날짜의 일정만 수정됩니다.» 안내를 띄웁니다.
+ */
+function openEventEditor(date, editEv) {
   if (!state.user) return;
-  var d = parseYmd(date) ? date : calAddDate();
+  var editing = !!(editEv && editEv.id);
+  var d = editing && parseYmd(editEv.date) ? editEv.date : (parseYmd(date) ? date : calAddDate());
   if (!parseYmd(d)) d = todayStr();
-  var me = state.user.name;
-  state.ev.pastor = CAL_PASTORS.some(function (p) { return p.label === me; }) ? me : '';
+  if (editing) {
+    state.ev.editingId = String(editEv.id);
+    state.ev.pastor = evPastorOfDescription(editEv.description || '');
+  } else {
+    state.ev.editingId = '';
+    var me = state.user.name;
+    state.ev.pastor = CAL_PASTORS.some(function (p) { return p.label === me; }) ? me : '';
+  }
   state.ev.date = d;
   var titleEl = $('#eventTitle');
-  if (titleEl) titleEl.textContent = '일정 추가';
+  if (titleEl) titleEl.textContent = editing ? '일정 수정' : '일정 추가';
+  var allDayVal = editing ? !!editEv.allDay : true;
+  var startTimeVal = editing && editEv.startTime ? String(editEv.startTime) : '09:00';
+  var endTimeVal = editing && editEv.endTime ? String(editEv.endTime) : '10:00';
+  var endDateVal = editing && parseYmd(editEv.endDate) ? editEv.endDate : d;
   var form = $('#eventForm');
   if (form) form.innerHTML =
+    (editing && editEv.recurring ? '<div class="ev-rec-note full">🔁 반복 일정입니다. 이 날짜의 일정만 수정됩니다.</div>' : '') +
     '<div class="field full"><label for="ev_title">제목<span class="req">*</span></label>' +
-      '<input id="ev_title" type="text" placeholder="예: 제직 세미나" autocomplete="off"></div>' +
-    '<div class="field full"><label class="ev-check"><input id="ev_allDay" type="checkbox" checked> 종일 일정</label>' +
+      '<input id="ev_title" type="text" placeholder="예: 제직 세미나" autocomplete="off" value="' + esc(editing ? (editEv.title || '') : '') + '"></div>' +
+    '<div class="field full"><label class="ev-check"><input id="ev_allDay" type="checkbox"' + (allDayVal ? ' checked' : '') + '> 종일 일정</label>' +
       '<div class="hint">종일 일정은 여러 날에 걸쳐도 됩니다. 해제하면 시작·종료 시각을 적습니다.</div></div>' +
     '<div class="field"><label for="ev_startDate">시작일<span class="req">*</span></label>' +
       '<input id="ev_startDate" type="date" value="' + esc(d) + '"></div>' +
     '<div class="field"><label for="ev_endDate">종료일</label>' +
-      '<input id="ev_endDate" type="date" value="' + esc(d) + '"></div>' +
+      '<input id="ev_endDate" type="date" value="' + esc(endDateVal) + '"></div>' +
     '<div class="field full ev-time hidden" id="evTimeRow"><div class="ev-time-grid">' +
-      '<div><label for="ev_startTime">시작 시각</label><input id="ev_startTime" type="time" value="09:00"></div>' +
-      '<div><label for="ev_endTime">종료 시각</label><input id="ev_endTime" type="time" value="10:00"></div>' +
+      '<div><label for="ev_startTime">시작 시각</label><input id="ev_startTime" type="time" value="' + esc(startTimeVal) + '"></div>' +
+      '<div><label for="ev_endTime">종료 시각</label><input id="ev_endTime" type="time" value="' + esc(endTimeVal) + '"></div>' +
     '</div></div>' +
     '<div class="field full"><label for="ev_location">장소</label>' +
-      '<input id="ev_location" type="text" placeholder="예: 예루살렘성전 · 엔진예배터"></div>' +
+      '<input id="ev_location" type="text" placeholder="예: 예루살렘성전 · 엔진예배터" value="' + esc(editing ? (editEv.location || '') : '') + '"></div>' +
     '<div class="field full"><label for="ev_description">메모 / 설명</label>' +
-      '<textarea id="ev_description" rows="3" placeholder="일정 설명"></textarea></div>' +
+      '<textarea id="ev_description" rows="3" placeholder="일정 설명">' + esc(editing ? (editEv.description || '') : '') + '</textarea></div>' +
     '<div class="field full"><label>교역자 색</label><div class="ev-chips" id="evPastorChips">' + evPastorChipsHTML() + '</div>' +
       '<div class="hint">교역자를 고르면 달력에서 그 교역자 색으로 보입니다(설명 끝에 ‘담당: 이름’이 들어갑니다).</div></div>';
   var foot = $('#eventFoot');
   if (foot) foot.innerHTML = '<span class="spacer"></span>' +
     '<button class="btn ghost" type="button" data-act="close-event">취소</button>' +
-    '<button class="btn primary" id="evSave" type="button" data-act="save-event">저장</button>';
+    '<button class="btn primary" id="evSave" type="button" data-act="save-event">' + (editing ? '수정 저장' : '저장') + '</button>';
   openModal('#eventModal');
-  evSyncAllDay(true);
+  evSyncAllDay(allDayVal);
   var first = $('#ev_title');
   if (first) setTimeout(function () { first.focus(); }, 120);
 }
 
-function closeEventEditor() {
-  closeModal('#eventModal');
+/** 하루 보기의 ✏️ 수정 — 그 일정을 찾아 수정 모달을 엽니다(v53). */
+function openEventEdit(id) {
+  var ev = evFindEvent(id);
+  if (!ev) { toast('수정할 일정을 찾지 못했습니다.', true); return; }
+  openEventEditor(ev.date, ev);
 }
 
-/** 일정 모달의 값을 모아 저장할 payload 로 — 비면 저장하지 않습니다. */
+function closeEventEditor() {
+  closeModal('#eventModal');
+  state.ev.editingId = '';
+}
+
+/** 일정 모달의 값을 모아 저장할 payload 로 — 비면 저장하지 않습니다. (수정이면 id 를 함께) */
 function evCollect() {
   function val(id) { var el = $(id); return el ? String(el.value || '').trim() : ''; }
   var title = val('#ev_title');
@@ -10912,21 +10969,30 @@ function evCollect() {
     description = (description ? description + '\n' : '') + '담당: ' + pastor;
   }
   var r = calRange(state.cal.view, state.cal.cursor);
-  return {
+  var out = {
     title: title, allDay: allDay, date: startDate, endDate: endDate,
     startTime: startTime, endTime: endTime, location: location, description: description,
     rangeStart: r.start, rangeEnd: r.end
   };
+  var editId = String(state.ev.editingId || '').trim();
+  if (editId) out.id = editId;
+  return out;
 }
 
+/** 일정 저장(v53 — state.ev.editingId 가 있으면 수정 «updateCalendarEvent», 없으면 새 일정 «saveCalendarEvent») */
 function saveEventForm() {
   if (state.busy) return;
   var payload;
   try { payload = evCollect(); } catch (e) { return; }
+  var editId = String(state.ev.editingId || '').trim();
+  var okLabel = editId ? '수정 저장' : '저장';
   state.busy = true;
   var btn = $('#evSave');
   if (btn) { btn.disabled = true; btn.textContent = '저장 중…'; }
-  call('saveCalendarEvent', [state.token, payload]).then(function (res) {
+  var req = editId
+    ? call('updateCalendarEvent', [state.token, payload])
+    : call('saveCalendarEvent', [state.token, payload]);
+  req.then(function (res) {
     state.busy = false;
     closeEventEditor();
     if (res && res.event && res.event.date) state.cal.cursor = res.event.date;
@@ -10934,11 +11000,11 @@ function saveEventForm() {
     var r2 = calRange(state.cal.view, state.cal.cursor);
     if (!calApplyEventsResponse_(res, r2)) { state.cal.key = ''; state.cal.error = ''; }
     render();
-    toast('일정을 달력에 추가했습니다.');
+    toast(editId ? '일정을 수정했습니다.' : '일정을 달력에 추가했습니다.');
   }).catch(function (err) {
     state.busy = false;
-    if (btn) { btn.disabled = false; btn.textContent = '저장'; }
-    toast((err && err.message) || '일정을 저장하지 못했습니다.', true);
+    if (btn) { btn.disabled = false; btn.textContent = okLabel; }
+    toast((err && err.message) || (editId ? '일정을 수정하지 못했습니다.' : '일정을 저장하지 못했습니다.'), true);
   });
 }
 
@@ -12086,7 +12152,7 @@ function signOut(expired) {
   state.dawn = { month: '', dirty: false, open: {} };
   state.cal.events = [];
   state.cal.key = '';
-  state.ev = { pastor: '', date: '' };
+  state.ev = { pastor: '', date: '', editingId: '' };
   state.bul = { id: null, draft: false };
   state.sa = { date: '', sundays: [], groups: [], rows: [], links: null, linksError: '',
     status: {}, memo: {}, group: '', scope: '전체', loadedFor: '', loading: false, saving: false,
@@ -13402,6 +13468,7 @@ var ACTIONS = {
   'new-event': function (el) { openEventEditor(el.getAttribute('data-date')); },
   'close-event': function () { closeEventEditor(); },
   'save-event': function () { saveEventForm(); },
+  'ev-edit': function (el) { openEventEdit(el.getAttribute('data-id')); },
   'ev-delete': function (el) { deleteEventById(el.getAttribute('data-id')); },
   'ev-pastor': function (el) { evSetPastor(el.getAttribute('data-pastor')); },
   'att-toggle': function () { state.showAtt = !state.showAtt; render(); },
