@@ -1,7 +1,7 @@
-/* 슼매니저 (성광교회 교역자·직원 업무 웹앱) — 최소 서비스 워커 (v50 · 홈 화면 앱 설치 조건)
+/* 슼매니저 (성광교회 교역자·직원 업무 웹앱) — 최소 서비스 워커 (v51 · 홈 화면 앱 설치 조건)
    · 동료 출처(script.google.com 등 Apps Script doPost API) 요청과 POST 요청은 절대 캐시하지 않고 통과시킵니다.
    · 같은 출처의 정적 파일(HTML·아이콘·매니페스트)만 네트워크 우선으로 받아 두고, 오프라인일 때만 캐시를 씁니다. */
-var CACHE = 'sungkwang-manager-v4';
+var CACHE = 'sungkwang-manager-v5';
 var ASSETS = ['./', './index.html', './manifest.json', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', function (event) {

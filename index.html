@@ -1694,6 +1694,14 @@
     .b-meta-grid .bf { min-width: 0; }
     .b-meta-grid .bf > label { display: block; margin-bottom: 1px; font-size: 11.5px; line-height: 1.25; color: var(--ink-soft); }
     .b-meta-grid .bf input, .b-meta-grid .bf select { min-height: 38px; padding: 4px 8px; border-radius: 8px; }
+    /* v51 — 비고 칸: [권수][호수][나머지 메모] 한 줄 · 휴대폰에서는 비고 칸이 두 칸 폭 전체 */
+    .b-meta-grid .bf-note { grid-column: 1 / -1; }
+    .b-meta-grid .bf-status { grid-column: 1 / -1; }
+    .bn-wrap { display: flex; align-items: center; gap: 4px; min-width: 0; }
+    .bn-wrap select, .bn-wrap input { width: auto; min-width: 0; }
+    .bn-wrap .bn-vol { flex: 0 0 78px; }
+    .bn-wrap .bn-issue { flex: 0 0 100px; }
+    .bn-wrap .bn-extra { flex: 1 1 90px; }
 
     /* v50 — 예배(1·2부) · 수요 · 아둘람 · 소식/교역자 일정: 넓은 화면에서 나란히 */
     .b-worship-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; align-items: start; }
@@ -1750,6 +1758,10 @@
       .b-meta-grid .bf { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 5px; }
       .b-meta-grid .bf > label { margin: 0; white-space: nowrap; }
       .b-meta-grid .bf input, .b-meta-grid .bf select { min-height: 32px; padding: 2px 7px; font-size: 13px; }
+      .b-meta-grid .bf-note { grid-column: auto; }
+      .b-meta-grid .bf-status { grid-column: auto; }
+      .bn-wrap .bn-vol { flex-basis: 70px; }
+      .bn-wrap .bn-issue { flex-basis: 86px; }
       .b-text-grid { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 8px; }
       .b-text-grid .b-sec textarea { min-height: 104px; }
       .bw-grid { grid-template-columns: 52px minmax(0, 1fr) minmax(0, 1fr); gap: 3px 5px; }
@@ -10253,6 +10265,105 @@ function bulletinCarryMap(rows, id, date) {
   return out;
 }
 
+/* ==============================================================
+ * v51 — 주보 비고: 권수 · 호수 고르기 + 나머지 메모
+ *   · 비고 칸 저장 형식은 기존 그대로 "72권 1호" 또는 "72권 1호 · 메모" (시트 `비고` 열·Code.gs 호환)
+ *   · 권수 기본값 = 주일날짜 연도 - 1955 (2026년 → 71권, 2027년 → 72권)
+ *   · 호수는 1호~52호 · 기존 시트에 범위 밖 값(53호 등)이 있으면 지우지 않고 그대로 보여 주고 유지
+ * ============================================================== */
+var BULLETIN_VOL_FIRST = 70;
+var BULLETIN_VOL_LAST = 80;
+var BULLETIN_ISSUE_LAST = 52;
+var BULLETIN_VOL_BASE = 1955;
+
+/** 주일날짜(YYYY-MM-DD) → 연도 공식 권수 (2026 → 71권, 2027 → 72권) */
+function bulletinVolForDate(dateStr) {
+  var m = String(dateStr || '').match(/^(\d{4})/);
+  if (!m) return '';
+  var n = parseInt(m[1], 10) - BULLETIN_VOL_BASE;
+  return n > 0 ? n + '권' : '';
+}
+
+/** 비고 문자열 파싱 → { vol:'71권', issue:'51호', extra:'나머지 메모 전체' } — 나머지는 절대 날리지 않음 */
+function bulletinNoteParts(note) {
+  var raw = String(note == null ? '' : note).trim();
+  var out = { vol: '', issue: '', extra: raw };
+  if (!raw) return out;
+  var rest = raw;
+  var mv = rest.match(/^(\d+)\s*권\s*/);
+  if (mv) {
+    out.vol = mv[1] + '권';
+    rest = rest.slice(mv[0].length);
+    var mi = rest.match(/^(\d+)\s*호\s*/);
+    if (mi) {
+      out.issue = mi[1] + '호';
+      rest = rest.slice(mi[0].length);
+    }
+    rest = rest.replace(/^[\s·・,，、\/\-–—:：|]+/, '').trim();
+    out.extra = rest;
+  }
+  return out;
+}
+
+/** 권수 · 호수 · 나머지 메모 → 비고 문자열 ("72권 1호" / "72권 1호 · 메모") */
+function bulletinNoteCompose(vol, issue, extra) {
+  var head = [String(vol || '').trim(), String(issue || '').trim()].filter(function (x) { return !!x; }).join(' ');
+  var tail = String(extra || '').trim();
+  if (head && tail) return head + ' · ' + tail;
+  return head || tail;
+}
+
+/** 권수 선택 상자 — 70권~80권 · 기존 값이 범위 밖이면 그 값을 고른 채로 함께 보여 줌 */
+function bulletinVolOptionsHTML(selected) {
+  var sel = String(selected || '').trim();
+  var n = parseInt(sel, 10);
+  var list = [];
+  if (sel && (isNaN(n) || n < BULLETIN_VOL_FIRST || n > BULLETIN_VOL_LAST)) list.push(sel);
+  for (var v = BULLETIN_VOL_FIRST; v <= BULLETIN_VOL_LAST; v++) list.push(v + '권');
+  return list.map(function (o) {
+    return '<option value="' + esc(o) + '"' + (o === sel ? ' selected' : '') + '>' + esc(o) + '</option>';
+  }).join('');
+}
+
+/** 호수 선택 상자 — 선택 안 함 + 1호~52호 · 기존 값이 범위 밖(53호 등)이면 그 값을 고른 채로 함께 보여 줌 */
+function bulletinIssueOptionsHTML(selected) {
+  var sel = String(selected || '').trim();
+  var n = parseInt(sel, 10);
+  var list = [];
+  if (sel && (isNaN(n) || n < 1 || n > BULLETIN_ISSUE_LAST)) list.push(sel);
+  for (var i = 1; i <= BULLETIN_ISSUE_LAST; i++) list.push(i + '호');
+  return '<option value=""' + (sel ? '' : ' selected') + '>선택 안 함</option>' +
+    list.map(function (o) {
+      return '<option value="' + esc(o) + '"' + (o === sel ? ' selected' : '') + '>' + esc(o) + '</option>';
+    }).join('');
+}
+
+/** 권수 · 호수 · 나머지 메모 → 숨은 비고 칸(#b_note, data-bk="비고")에 합쳐 둡니다 (collectBulletin 이 그대로 읽음) */
+function bulletinNoteSync() {
+  var volEl = $('#b_vol'), issueEl = $('#b_issue'), extraEl = $('#b_note_extra'), noteEl = $('#b_note');
+  if (!volEl || !issueEl || !extraEl || !noteEl) return '';
+  var val = bulletinNoteCompose(volEl.value, issueEl.value, extraEl.value);
+  noteEl.value = val;
+  return val;
+}
+
+/** 권수를 손으로 고르면 — 그 뒤 날짜를 바꿔도 권수를 덮어쓰지 않습니다 */
+function bulletinVolPicked(el) {
+  if (el && el.setAttribute) el.setAttribute('data-vol-auto', '0');
+  bulletinNoteSync();
+}
+
+/** 주일날짜가 바뀌면 — 권수가 아직 연도 자동값일 때만(저장된 값·직접 고른 값이 아님) 연도 공식으로 맞춥니다 */
+function bulletinDateChanged(value) {
+  var volEl = $('#b_vol');
+  if (volEl && String(volEl.getAttribute('data-vol-auto') || '') === '1') {
+    var next = bulletinVolForDate(value);
+    var n = parseInt(next, 10);
+    if (next && n >= BULLETIN_VOL_FIRST && n <= BULLETIN_VOL_LAST) volEl.value = next;
+  }
+  bulletinNoteSync();
+}
+
 /** 주보 탭 맨 위 주차 선택 바 — 진행 중·예정 주차와 지난 주차를 나눠 보여 줍니다. */
 function bulletinWeekBarHTML(rows, draft, cur) {
   if (!rows.length) return '';
@@ -10422,6 +10533,12 @@ function bulletinHTML() {
   }
 
   var noteRow = curId ? changeInlineNoteHTML('주보작업', curId, '비고', d['비고'] || '') : '';
+  /* v51 — 비고 = 권수(70~80권) · 호수(1~52호) 고르기 + 나머지 메모(기존 메모는 그대로 보존) */
+  var noteParts = bulletinNoteParts(d['비고'] || '');
+  var noteAutoVol = bulletinVolForDate(d['주일날짜'] || '');
+  var noteVol = noteParts.vol || noteAutoVol;
+  var noteVolAuto = (!noteParts.vol && noteAutoVol) ? '1' : '0';
+  var noteChgCls = (curId && changeHasField('주보작업', curId, '비고')) ? ' chg-input' : '';
 
   return '<div class="stack"><section class="panel b-panel">' +
     '<div class="panel-head"><h2>주보 작업 — 한 주를 한 장으로</h2>' +
@@ -10446,8 +10563,13 @@ function bulletinHTML() {
               return '<option value="' + o + '"' + (String(d['상태'] || '') === o ? ' selected' : '') + '>' + o + '</option>';
             }).join('') +
           '</select></div>' +
-        '<div class="field bf bf-note"><label for="b_note">비고</label>' +
-          '<input class="' + (curId && changeHasField('주보작업', curId, '비고') ? 'chg-input' : '') + '" id="b_note" data-bk="비고" type="text" value="' + esc(d['비고'] || '') + '" placeholder="예: 71권 51호"></div>' +
+        '<div class="field bf bf-note"><label for="b_vol">비고</label>' +
+          '<div class="bn-wrap">' +
+            '<select class="bn-vol' + noteChgCls + '" id="b_vol" aria-label="권수" data-vol-auto="' + noteVolAuto + '">' + bulletinVolOptionsHTML(noteVol) + '</select>' +
+            '<select class="bn-issue' + noteChgCls + '" id="b_issue" aria-label="호수">' + bulletinIssueOptionsHTML(noteParts.issue) + '</select>' +
+            '<input class="bn-extra' + noteChgCls + '" id="b_note_extra" type="text" value="' + esc(noteParts.extra || '') + '" placeholder="메모" aria-label="비고 메모 (선택)" autocomplete="off">' +
+            '<input' + (noteChgCls ? ' class="chg-input"' : '') + ' id="b_note" data-bk="비고" type="hidden" value="' + esc(d['비고'] || '') + '">' +
+          '</div></div>' +
       '</div>' +
       (noteRow ? '<div class="b-form-note full">' + noteRow + '</div>' : '') +
       /* v50 — 예배(1·2부) · 수요 · 아둘람을 넓은 화면에서 나란히 3열로 압축 */
@@ -10920,6 +11042,8 @@ function collectBulletin() {
 }
 
 function saveBulletinWeek() {
+  /* v51 — 권수·호수·나머지 메모를 숨은 비고 칸에 합쳐 저장 */
+  bulletinNoteSync();
   var data = collectBulletin();
   if (!data['주차'] && !data['주일날짜']) {
     toast('주차나 주일 날짜 중 하나는 넣어 주세요.', true);
@@ -13368,6 +13492,9 @@ function onChange(e) {
   var act = t.getAttribute('data-act');
   if (t.getAttribute('data-reqchk')) { reqTargetChange(t); return; }
   if (act === 'bul-pick') { pickBulletin(t.value); return; }
+  if (t.id === 'b_date') { bulletinDateChanged(t.value); return; }
+  if (t.id === 'b_vol') { bulletinVolPicked(t); return; }
+  if (t.id === 'b_issue' || t.id === 'b_note_extra') { bulletinNoteSync(); return; }
   if (act === 'dw-month') { dawnSetMonth(t.value); return; }
   if (t.id === 'saDate') { state.sa.date = String(t.value || ''); state.sa.loadedFor = ''; loadSunday(); return; }
   if (t.id === 'leaderDate') { state.leader.date = String(t.value || ''); leaderLoad(); return; }
@@ -13393,6 +13520,7 @@ function onInput(e) {
     state.dawn.dirty = true;
     return;
   }
+  if (t.id === 'b_note_extra') { bulletinNoteSync(); return; }
   if (t.id === 'wlQ') {
     wlFilter().q = String(t.value || '');
     var wlList = $('#wlArchiveList');
