@@ -1777,7 +1777,7 @@
       border-color: #cfdae4; color: var(--brand); background: #fff; white-space: nowrap;
     }
     .br-body { display: grid; gap: 2px; }
-    .br-row { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 4px; align-items: baseline; font-size: 11.5px; line-height: 1.42; }
+    .br-row { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 4px; align-items: baseline; font-size: 11.5px; line-height: 1.42; }
     .br-k { font-size: 10.5px; font-weight: 800; color: var(--ink-soft); letter-spacing: -.2px; white-space: nowrap; }
     .br-v { min-width: 0; color: var(--ink); overflow-wrap: anywhere; word-break: keep-all; }
     .br-i { display: inline; }
@@ -1809,6 +1809,8 @@
     @media (min-width: 600px) {
       .b-worship-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
       .b-worship-grid > .bw-main { grid-column: 1 / -1; }
+      /* v55 — 600~899px: 예배 카드가 전체 줄, 남은 세 기도회 카드 중 마지막(아둘람)은 두 칸 전체로 빈칸을 남기지 않음 */
+      .b-worship-grid > .b-sec:last-child { grid-column: 1 / -1; }
     }
     @media (min-width: 860px) {
       .b-meta-grid { grid-template-columns: minmax(0, 1.5fr) 176px 96px minmax(0, 1.9fr); gap: 4px 8px; align-items: center; }
@@ -1829,8 +1831,14 @@
       .br-open:hover { background: #f2f7fb; }
     }
     @media (min-width: 900px) {
-      .b-worship-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr); }
+      /* v55 — 900~1099px: 4개 카드(예배 1·2부 · 오후찬양예배 · 수요기도회 · 아둘람기도회) 2×2 */
+      .b-worship-grid { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
       .b-worship-grid > .bw-main { grid-column: auto; }
+      .b-worship-grid > .b-sec:last-child { grid-column: auto; }
+    }
+    @media (min-width: 1100px) {
+      /* v55 — 1100px 이상: 예배(1.35fr) │ 오후찬양예배 │ 수요기도회 │ 아둘람기도회 4열 한 줄 */
+      .b-worship-grid { grid-template-columns: minmax(0, 1.35fr) repeat(3, minmax(0, 1fr)); }
     }
     .b-meta { font-size: 11px; color: var(--muted); font-weight: 600; }
     .b-save {
@@ -3401,6 +3409,13 @@
 /* ==============================================================
  * 슼매니저 — 화면 스크립트 (v22)
  * ============================================================== */
+
+/* v55 (2026-12-30) — 📰 주보작업에 「오후찬양예배」 카드 추가
+ *   · 카드 차례: 예배 1·2부 → 오후찬양예배 → 수요기도회 → 아둘람기도회
+ *   · 칸: 오후찬양예배_제목 · 오후찬양예배_기도 · 오후찬양예배_본문 · 오후찬양예배_설교 · 다음주오후기도
+ *   · 다음주오후기도는 다음 주 오후찬양예배 기도자 칸으로 자동 이월(BULLETIN_PRAYER_CARRY)
+ *   · 홈 주보 카드 한 줄 요약 · 하단 지난 회차 최근 2개 요약에도 포함
+ *   · 넓은 화면(≥1100px) 4열 한 줄 · 900~1099px 2×2 · 600~899px 예배 전체 줄 + 기도회 2열 · 휴대폰 1열 */
 
 var STORAGE_KEY = 'sgc_portal_session_v1';
 
@@ -7338,8 +7353,9 @@ function homeBulletinHTML() {
     return '<dt>' + esc(r[0]) + '</dt><dd>' + linkMembersInHTML(esc(v)) + '</dd>';
   }).join('');
   var news = String(cur['교회소식_광고'] || '').trim().split('\n')[0];
-  /* 수요기도회 · 아둘람기도회 — 홈 카드에도 한 줄씩 요약 (v35 · v40 제목 포함) */
-  var meet = [['수요기도회', cur['수요기도회_제목'], cur['수요기도회_기도'], cur['수요기도회_본문'], cur['수요기도회_설교']],
+  /* 수요기도회 · 아둘람기도회 · 오후찬양예배(v55) — 홈 카드에도 한 줄씩 요약 (v35 · v40 제목 포함) */
+  var meet = [['오후찬양예배', cur['오후찬양예배_제목'], cur['오후찬양예배_기도'], cur['오후찬양예배_본문'], cur['오후찬양예배_설교']],
+              ['수요기도회', cur['수요기도회_제목'], cur['수요기도회_기도'], cur['수요기도회_본문'], cur['수요기도회_설교']],
               ['아둘람기도회', cur['아둘람기도회_제목'], cur['아둘람기도회_기도'], cur['아둘람기도회_본문'], cur['아둘람기도회_설교']]]
     .map(function (r) {
       var bits = [];
@@ -10307,6 +10323,8 @@ function bulletinDefaultId(rows) {
 var BULLETIN_PRAYER_CARRY = [
   { from: '다음주1부기도', to: '기도1부', label: '1부 기도' },
   { from: '다음주2부기도', to: '기도2부', label: '2부 기도' },
+  /* v55 — 오후찬양예배 기도 순서자 이월 */
+  { from: '다음주오후기도', to: '오후찬양예배_기도', label: '오후찬양예배 기도' },
   { from: '다음주수요기도', to: '수요기도회_기도', label: '수요기도회 기도' },
   { from: '다음주금요기도', to: '아둘람기도회_기도', label: '아둘람기도회 기도' }
 ];
@@ -10481,7 +10499,7 @@ function bulletinWeekBarHTML(rows, draft, cur) {
 /* ==============================================================
  * v52 — 주보작업 하단 «지난 회차 최근 2개» 요약 카드
  *   · 지금 고른 주차보다 앞선 회차 중 주일날짜가 가장 최근인 두 개 (새 주보면 최근 날짜순 위 2개)
- *   · 카드: 주일날짜 · 주차 · 상태 · 권수/호수 · [이 주보 열기](bul-week) + 1·2부 · 수요/아둘람 · 교회 소식·광고 미리보기
+ *   · 카드: 주일날짜 · 주차 · 상태 · 권수/호수 · [이 주보 열기](bul-week) + 1·2부 · 오후찬양(v55)/수요/아둘람 · 교회 소식·광고 미리보기
  * ============================================================== */
 var BULLETIN_RECENT_N = 2;
 
@@ -10528,6 +10546,7 @@ function bulletinRecentCardHTML(r) {
   var lines = [
     bulletinRecentLineHTML('1부', [['기도', r['기도1부']], ['본문', r['본문1부']], ['설교', r['설교1부']]]),
     bulletinRecentLineHTML('2부', [['기도', r['기도2부']], ['본문', r['본문2부']], ['설교', r['설교2부']]]),
+    bulletinRecentLineHTML('오후찬양', [['', r['오후찬양예배_제목']], ['기도', r['오후찬양예배_기도']], ['본문', r['오후찬양예배_본문']], ['설교', r['오후찬양예배_설교']]]),
     bulletinRecentLineHTML('수요', [['', r['수요기도회_제목']], ['기도', r['수요기도회_기도']], ['본문', r['수요기도회_본문']], ['설교', r['수요기도회_설교']]]),
     bulletinRecentLineHTML('아둘람', [['', r['아둘람기도회_제목']], ['기도', r['아둘람기도회_기도']], ['본문', r['아둘람기도회_본문']], ['설교', r['아둘람기도회_설교']]])
   ].join('');
@@ -10660,8 +10679,14 @@ function bulletinHTML() {
   /* 수요기도회 · 아둘람기도회 (v35) — 예배 1·2부 바로 아래에 같은 세 칸(기도 · 본문 · 설교제목)을 따로
    * 요청: “예배 1,2부 기도, 본문 설교제목 처럼, 예배 바로 아래 수요기도회, 아둘람기도회도 입력칸을 따로 만들어줘.”
    *   · 1·2부로 나뉘지 않는 기도회라 칸은 한 벌씩이고, 차례·이름은 예배 칸과 같게 맞췄습니다.
-   *   · v40 — 맨 위 “제목”(수요아카데미·도고기도회 등 기도회 이름)과 맨 아래 “다음주 기도” 순서자 예고를 더했습니다. */
+   *   · v40 — 맨 위 “제목”(수요아카데미·도고기도회 등 기도회 이름)과 맨 아래 “다음주 기도” 순서자 예고를 더했습니다.
+   *   · v55 — 사용자 지시 “주보 작업에 오후찬양예배 입력 공간이 없네”로 **오후찬양예배** 카드를 맨 앞에 더했습니다.
+   *     차례: 예배 1·2부 → 오후찬양예배 → 수요기도회 → 아둘람기도회 (주일 → 수 → 금 예배 순서).
+   *     칸 이름은 `오후찬양예배_제목 · 오후찬양예배_기도 · 오후찬양예배_본문 · 오후찬양예배_설교 · 다음주오후기도`. */
   var PRAYER_MEETINGS = [
+    { label: '오후찬양예배', prefix: '오후찬양예배_', nextKey: '다음주오후기도',
+      hint: '제목(예: 선교위원회 헌신예배) · 기도 · 본문 · 설교제목 · 맨 아래 다음주 기도 순서자',
+      titlePh: '예: 선교위원회 헌신예배, 오후찬양예배' },
     { label: '수요기도회', prefix: '수요기도회_', nextKey: '다음주수요기도',
       hint: '제목(예: 수요아카데미) · 기도 · 본문 · 설교제목 · 맨 아래 다음주 기도 순서자',
       titlePh: '예: 수요아카데미, 수요기도회' },
@@ -10734,7 +10759,7 @@ function bulletinHTML() {
           '</div></div>' +
       '</div>' +
       (noteRow ? '<div class="b-form-note full">' + noteRow + '</div>' : '') +
-      /* v50 — 예배(1·2부) · 수요 · 아둘람을 넓은 화면에서 나란히 3열로 압축 */
+      /* v55 — 예배(1·2부) · 오후찬양예배 · 수요 · 아둘람 4개 카드를 넓은 화면에서 촘촘하게(2×2 또는 4열) */
       '<div class="b-worship-grid full">' + worshipSec + prayerSec + '</div>' +
       /* v50 — 교회 소식·광고와 교역자 일정을 나란히, 입력칸은 4줄 정도(104px)로 */
       '<div class="b-text-grid full">' +
