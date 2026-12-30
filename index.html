@@ -1750,6 +1750,16 @@
       padding: 3px 6px; line-height: 1.4; word-break: break-word;
     }
     .bw-carry-note .hint { font-weight: 600; color: #a1884a; }
+    /* v56 — 저장된 주보의 «지난주 예고 있음» 조용한 참고줄 + [채우기] 작은 단추(원할 때만 한 번) */
+    .bw-carry-note.bw-carry-quiet { font-weight: 600; color: #6f6238; background: #f7f5ec; border-color: #e3dcc4; }
+    .bw-carry-fill {
+      min-height: 24px; padding: 1px 8px; margin-left: 2px;
+      font-size: 10.5px; font-weight: 700; line-height: 1.3; vertical-align: middle;
+      border: 1px solid #d8c68c; border-radius: 999px; background: #fff; color: #7a5a12;
+      cursor: pointer; touch-action: manipulation;
+    }
+    .bw-carry-fill:active { background: #fff3cf; }
+    @media (max-width: 600px) { .bw-carry-fill { min-height: 30px; padding: 2px 10px; font-size: 11.5px; } }
 
     /* ---------- v52 — 주보작업 하단 «지난 회차 최근 2개» 요약 카드 ---------- */
     /* 저장·삭제 바 아래, 지금 편집 중인 주차보다 앞선 회차 두 개를 컴팩트 카드로 (PC 2열 · 모바일 1열) */
@@ -3415,7 +3425,14 @@
  *   · 칸: 오후찬양예배_제목 · 오후찬양예배_기도 · 오후찬양예배_본문 · 오후찬양예배_설교 · 다음주오후기도
  *   · 다음주오후기도는 다음 주 오후찬양예배 기도자 칸으로 자동 이월(BULLETIN_PRAYER_CARRY)
  *   · 홈 주보 카드 한 줄 요약 · 하단 지난 회차 최근 2개 요약에도 포함
- *   · 넓은 화면(≥1100px) 4열 한 줄 · 900~1099px 2×2 · 600~899px 예배 전체 줄 + 기도회 2열 · 휴대폰 1열 */
+ *   · 넓은 화면(≥1100px) 4열 한 줄 · 900~1099px 2×2 · 600~899px 예배 전체 줄 + 기도회 2열 · 휴대폰 1열
+ *
+ * v56 (2026-12-30) — 📰 주보작업 기도자 자동 이월: 화면에서 지우면 지운 채로 저장
+ *   · 사용자 지시: "기존 주일 예배가 아닌 성탄절이나 송구영신 같은 경우는 1,2부가 없어.
+ *     그런데 기도자가 강제로 입력이 되니, 화면에서 지우면 지워지게 해 줘"
+ *   · 새 주보(!curId): 빈 기도자 칸에만 지난주 예고를 미리 채워 둠(bw-auto · 지난주 예고 자동 반영)
+ *   · 이미 저장된 주보(curId): 빈 칸은 빈칸 그대로 보여 주고, 아래 «지난주 예고 있음» 참고줄과 [채우기] 단추만 둠(자동 주입 없음)
+ *   · 저장할 때 빈 문자열("")도 지운 것으로 그대로 보냄(서버 saveBulletin v56 이 빈칸을 유지) */
 
 var STORAGE_KEY = 'sgc_portal_session_v1';
 
@@ -10633,8 +10650,10 @@ function bulletinHTML() {
   function worshipCell(key, label, ph) {
     var chg = curId && changeHasField('주보작업', curId, key);
     var direct = String(d[key] || '').trim();
-    var auto = !direct && !!carry[key];
-    var val = direct ? d[key] : (carry[key] || d[key] || '');
+    /* v56 — 지난주 예고 미리 채움(bw-auto)은 새 주보(!curId)에서만.
+     *  이미 저장된 주보(curId)는 빈 칸을 빈칸 그대로 보여 주고, 아래 참고줄의 [채우기]로만 채웁니다. */
+    var auto = !curId && !direct && !!carry[key];
+    var val = direct ? d[key] : (auto ? carry[key] : '');
     return '<input class="bw-in' + (chg ? ' chg-input' : '') + (auto ? ' bw-auto' : '') + '" data-bk="' + key + '" id="b_' + key + '"' +
       ' type="text" value="' + esc(val) + '" aria-label="' + esc(label) + '"' +
       ' placeholder="' + esc(ph || label) + '">';
@@ -10648,11 +10667,21 @@ function bulletinHTML() {
   var CARRY_NOTE_LABEL = {};
   BULLETIN_PRAYER_CARRY.forEach(function (c) { CARRY_NOTE_LABEL[c.to] = c.label; });
   function carryNoteHTML(keys) {
-    var got = keys.filter(function (k) { return !String(d[k] || '').trim() && carry[k]; })
-      .map(function (k) { return (CARRY_NOTE_LABEL[k] || k) + ' ' + carry[k]; });
-    if (!got.length) return '';
-    return '<div class="bw-carry-note">↳ 지난주 예고 자동 반영 — ' + esc(got.join(' · ')) +
-      ' <span class="hint">(빈 칸일 때만 채웁니다 · 그대로 저장하거나 고칠 수 있습니다)</span></div>';
+    var missing = keys.filter(function (k) { return !String(d[k] || '').trim() && carry[k]; });
+    if (!missing.length) return '';
+    if (!curId) {
+      var got = missing.map(function (k) { return (CARRY_NOTE_LABEL[k] || k) + ' ' + carry[k]; });
+      return '<div class="bw-carry-note">↳ 지난주 예고 자동 반영 — ' + esc(got.join(' · ')) +
+        ' <span class="hint">(새 주보 빈 칸에만 미리 채웁니다 · 지우고 저장하면 빈 칸으로 저장됩니다)</span></div>';
+    }
+    /* v56 — 저장된 주보: 자동으로 채우지 않습니다. 조용한 참고줄과 [채우기] 단추만 둡니다. */
+    return '<div class="bw-carry-note bw-carry-quiet">↳ 지난주 예고 있음 — ' +
+      missing.map(function (k) {
+        var lbl = (CARRY_NOTE_LABEL[k] || k) + ' ' + carry[k];
+        return esc(lbl) +
+          ' <button type="button" class="bw-carry-fill" data-act="bul-carry-fill" data-key="' + esc(k) +
+          '" data-val="' + esc(carry[k]) + '" aria-label="' + esc(lbl + ' 채우기') + '">채우기</button>';
+      }).join(' · ') + '</div>';
   }
   function worshipNotes() {
     if (!curId) return '';
@@ -11264,6 +11293,17 @@ function newBulletin() {
   render();
   var el = $('#b_week');
   if (el) el.focus();
+}
+
+/** v56 — 저장된 주보의 빈 기도자 칸에 지난주 예고값을 [채우기] 단추로 한 번만 채웁니다(자동 주입 없음 · 저장을 눌러야 반영) */
+function fillBulletinCarry(key, val) {
+  if (!key) return;
+  var inp = $('#b_' + key);
+  if (!inp) return;
+  inp.value = String(val || '');
+  if (inp.classList && inp.classList.add) inp.classList.add('bw-auto');
+  if (inp.focus) inp.focus();
+  toast('지난주 예고값을 채웠습니다. 저장을 눌러야 반영됩니다.');
 }
 
 function collectBulletin() {
@@ -13561,6 +13601,7 @@ var ACTIONS = {
   'bul-new': function () { newBulletin(); },
   'bul-save': function () { saveBulletinWeek(); },
   'bul-del': function (el) { deleteBulletin(el.getAttribute('data-id')); },
+  'bul-carry-fill': function (el) { fillBulletinCarry(el.getAttribute('data-key'), el.getAttribute('data-val')); },
   'new-account': function () { openEditor('accounts', null); },
   'edit-account': function (el) { openEditor('accounts', el.getAttribute('data-id')); },
   'save-editor': function () { submitEditor(); },
