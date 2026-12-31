@@ -1854,6 +1854,56 @@
       /* v55 — 1100px 이상: 예배(1.35fr) │ 오후찬양예배 │ 수요기도회 │ 아둘람기도회 4열 한 줄 */
       .b-worship-grid { grid-template-columns: minmax(0, 1.35fr) repeat(3, minmax(0, 1fr)); }
     }
+    /* ============================================================
+       v58 — 주보 이번 주 / 지난주 색 구분
+         · 이번 주(지금 기준 주차): 선명한 남색/파랑 — 강조 테두리 + 은은한 파란 배경 + «이번 주» 배지
+         · 지난주(이전 회차): 차분한 회색/베이지 — 절제된 테두리·배경 + «지난주» 배지
+       ============================================================ */
+    .bw-badge {
+      display: inline-block; padding: 1px 7px; border-radius: 999px;
+      font-size: 10px; font-weight: 800; line-height: 1.4; white-space: nowrap; letter-spacing: -.1px;
+    }
+    .bw-badge-this { color: #fff; background: #1d4f91; border: 1px solid #173f76; }
+    .bw-badge-past { color: #6b6353; background: #efece4; border: 1px solid #d9d3c4; }
+    .bw-badge-next { color: #3f6b93; background: #eaf2fa; border: 1px solid #c6d9ea; }
+
+    /* 주차 선택 바 칩 — 이번 주(파랑) · 지난주(회색/베이지) · 예정(연한 파랑) */
+    .b-wk-chip[data-week-role="this"] { background: #e7f0fb; border-color: #1d4f91; box-shadow: 0 0 0 1px #1d4f91 inset; }
+    .b-wk-chip[data-week-role="this"] .b-wk-date { color: #17407a; }
+    .b-wk-chip[data-week-role="this"] .b-wk-state { color: #2b5b96; }
+    .b-wk-chip[data-week-role="past"] { background: #f4f1ea; border-color: #ddd6c6; }
+    .b-wk-chip[data-week-role="past"] .b-wk-date, .b-wk-chip[data-week-role="past"] .b-wk-name { color: #6f6a5c; }
+    .b-wk-chip[data-week-role="past"]:hover { background: #ece8dd; }
+    .b-wk-chip[data-week-role="next"] { background: #f2f8fd; border-color: #c6d9ea; }
+    .b-wk-chip.on[data-week-role="this"] { background: #d6e6fa; border-color: #17407a; box-shadow: 0 0 0 2px #1d4f91 inset; }
+    .b-wk-chip.on[data-week-role="past"] { background: #e9e4d8; border-color: #8c8574; box-shadow: 0 0 0 1px #8c8574 inset; }
+
+    /* 주보 편집 카드 — 이번 주는 파란 테두리·은은한 파란 바탕, 지난주는 절제된 베이지 회색 */
+    .b-panel.b-this-week { border: 1.5px solid #1d4f91; background: #f7faff; box-shadow: 0 0 0 1px rgba(29, 79, 145, .10) inset; }
+    .b-panel.b-past-week { border: 1px solid #d9d3c4; background: #fbf9f4; }
+    .b-panel.b-next-week { border: 1px solid #c6d9ea; background: #f8fbfe; }
+    .b-week-flag {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 3px 6px;
+      margin: 0 0 5px; padding: 4px 8px; border-radius: 8px;
+      font-size: 11.5px; font-weight: 700; line-height: 1.35; word-break: break-word;
+    }
+    .b-week-flag.this { color: #17407a; background: #e7f0fb; border: 1px solid #bcd3ee; }
+    .b-week-flag.past { color: #6b6353; background: #f4f1ea; border: 1px solid #ded7c8; }
+    .b-week-flag.next { color: #3f6b93; background: #eef5fc; border: 1px solid #cfe0ef; }
+    .b-week-flag .bw-badge { margin-right: 1px; }
+
+    /* 지난 회차 요약 카드 — 지난주(베이지 회색) · 이번 주로 꼽히면 파랑 */
+    .b-recent-card[data-week-role="past"] { background: #f7f5ef; border-color: #ddd7c8; }
+    .b-recent-card[data-week-role="past"] .br-date { color: #6f6a5c; }
+    .b-recent-card[data-week-role="this"] { background: #f2f7fd; border-color: #1d4f91; box-shadow: 0 0 0 1px rgba(29, 79, 145, .18) inset; }
+    .b-recent-card[data-week-role="this"] .br-date { color: #17407a; }
+    .b-recent-card[data-week-role="next"] { background: #f5fafd; border-color: #c6d9ea; }
+
+    /* v58 — 설교자 입력칸도 휴대폰에서는 16px (iOS Safari 입력칸 확대 방지) */
+    @media (max-width: 600px) {
+      .bw-grid input.bw-preacher { font-size: 16px; }
+    }
+
     .b-meta { font-size: 11px; color: var(--muted); font-weight: 600; }
     .b-save {
       position: sticky;
@@ -2268,6 +2318,25 @@
     .change-alert.hidden { display: none !important; }
     .change-alert .chg-alert-title { margin-right: 2px; }
     .change-alert .chg-alert-title b { color: #b3401c; font-size: 14px; }
+    /* v58 — 다른 기기에서 업데이트됨 알림 바 (편집 중일 때만 — [적용]을 누르면 새 내용으로 다시 그립니다) */
+    .sync-bar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px;
+      margin: 8px clamp(12px, 1.8vw, 28px) 0; padding: 6px 10px;
+      border-radius: 11px; background: #e7f0fb; border: 1px solid #1d4f91;
+      color: #17407a; font-size: 12.5px; font-weight: 700;
+      box-shadow: 0 2px 8px rgba(29, 79, 145, .12);
+    }
+    .sync-bar .sync-apply {
+      min-height: 30px; padding: 2px 12px; border-radius: 8px;
+      border: 1px solid #17407a; background: #1d4f91; color: #fff;
+      font-size: 12.5px; font-weight: 800; cursor: pointer; touch-action: manipulation;
+    }
+    .sync-bar .sync-apply:active { background: #173f76; }
+    .sync-bar .sync-hint { font-size: 11px; font-weight: 600; color: #4a6c94; }
+    @media (max-width: 600px) {
+      .sync-bar { margin: 6px 10px 0; }
+      .sync-bar .sync-apply { min-height: 36px; font-size: 13.5px; }
+    }
     .chg-alert-tab {
       display: inline-flex; align-items: center; gap: 4px;
       min-height: 30px; padding: 3px 9px; border-radius: 999px;
@@ -3192,6 +3261,8 @@
 
   <nav class="tabs" id="tabs" role="tablist" aria-label="업무 탭"></nav>
   <div class="change-alert hidden" id="changeAlert" role="status"></div>
+  <!-- v58 — 다른 기기에서 업데이트됨 알림 바 (편집 중일 때만 — [적용]을 누르면 새로고침) -->
+  <div class="sync-bar hidden" id="syncBar" role="status" aria-live="polite"></div>
 
   <main class="content" id="content"></main>
 </div>
@@ -3445,6 +3516,20 @@
  *   · placeholder "예: 542, 412" · 휴대폰 입력칸 16px · 자동 이월 없음(매주 새로 적는 칸)
  *   · 홈 주보 요약 카드와 지난 회차 요약 카드에 값이 있을 때만 «찬송 542, 412» 한 줄 */
 
+/* v58 (2026-12-31) — 🎨 주보 이번 주 / 지난주 색 구분 · 설교자 칸 네 개 · 다른 기기 실시간 신호
+ *   · 사용자 지시: "주보 작업할 때 이번 주와 지난주 색으로 구분되면 좋겠어."
+ *     → 이번 주(지금 기준 주차 = bulletinDefaultId): 선명한 남색/파랑 테두리·배경 + «이번 주» 배지
+ *       지난주(이전 회차): 차분한 회색/베이지 테두리·배경 + «지난주» 배지
+ *       주차 선택 바 칩 · 주보 편집 카드 상단 · 지난 회차 요약 카드 · 홈 주보 카드 · 주차 선택 상자에 적용
+ *   · 사용자 지시: "주보에 설교자 칸도 있어야 해"
+ *     → 예배 4개 카드(예배 1·2부 · 오후찬양예배 · 수요기도회 · 아둘람기도회)에 «설교자» 칸 1줄씩
+ *       (placeholder 예: 이정환 목사 · 휴대폰 16px) · 홈/지난 회차 요약에도 값이 있을 때만
+ *   · 사용자 지시: "한 쪽에서 입력하면 자동으로 모두의 화면이 업뎃이 되나?" → "60초 마다 말고 변경사항이 있을 때마다"
+ *     → server.getDashboardData·login 의 syncDbUrl 로 Firebase Realtime Database `/sync/staffPortal` 을
+ *       가벼운 EventSource(SSE) 하나로 구독(무거운 SDK 없음 · 연결 끊기면 자동 재연결 · 로그아웃 시 닫기)
+ *       첫 put 은 기준값으로만 삼키고 v 가 커지면 반응 — 편집 중(입력칸 포커스·모달·미저장)이면
+ *       «다른 기기에서 업데이트됨 · 적용» 알림 바만, 아니면 400ms 디바운스로 조용히 refreshData() */
+
 var STORAGE_KEY = 'sgc_portal_session_v1';
 
 /* 앱 아이콘 — data: URI 로 심어 두어 앱스 스크립트 샌드박스·미리보기에서도 그대로 보입니다.
@@ -3692,6 +3777,8 @@ var state = {
   appUrl: '',
   /* 미리보기(목업)가 준 연습용 주소인지 — 창 아래 안내 문구를 가릅니다 */
   appUrlPreview: false,
+  /* v58 — 다른 기기 실시간 신호(Firebase Realtime Database 주소 · 서버에 설정이 없으면 '') */
+  syncDbUrl: '',
   /* 📌 바로가기 창에서 고른 기기 안내 ('' 이면 이 기기를 알아내 그 안내를 엽니다) */
   sc: { tab: '' },
   /* 📂 지난 업무일지 찾아보기 — 펼침 여부와 찾기 조건 (v42: reqOnly = 나에게 온 업무요청만 보기) */
@@ -5813,6 +5900,9 @@ function loadAll(silent) {
     /* 📌 바로가기 — 서버가 ScriptApp.getService().getUrl() 로 내려 주는 실제 배포 주소 */
     state.appUrl = String(res.webAppUrl || state.appUrl || '').trim();
     if (typeof res.webAppPreview !== 'undefined') state.appUrlPreview = !!res.webAppPreview;
+    /* v58 — 서버가 Firebase RTDB 주소(syncDbUrl)를 내려 주면 다른 기기 신호 구독 시작 (없으면 '') */
+    var syncUrlRes = syncDbUrlOf(res);
+    if (syncUrlRes !== null) syncSetDbUrl(syncUrlRes);
     state.myAtt = res.attendanceSelf || null;
     state.data = {
       workLog: res.workLog || [],
@@ -7374,7 +7464,7 @@ function homeBulletinHTML() {
   var unread = changeUnreadCount('주보작업', id);
   var date = String(cur['주일날짜'] || '').trim();
   var kv = [['기도', cur['기도1부'], cur['기도2부']], ['본문', cur['본문1부'], cur['본문2부']],
-            ['설교', cur['설교1부'], cur['설교2부']], ['찬송', cur['찬송가1·2부'], '']].map(function (r) {
+            ['설교', cur['설교1부'], cur['설교2부']], ['설교자', cur['설교자1·2부'], ''], ['찬송', cur['찬송가1·2부'], '']].map(function (r) {
     var a = String(r[1] || '').trim(), b = String(r[2] || '').trim();
     if (!a && !b) return '';
     var v = (a && b && a !== b) ? a + ' / ' + b : (a || b);
@@ -7382,16 +7472,17 @@ function homeBulletinHTML() {
   }).join('');
   var news = String(cur['교회소식_광고'] || '').trim().split('\n')[0];
   /* 수요기도회 · 아둘람기도회 · 오후찬양예배(v55) — 홈 카드에도 한 줄씩 요약 (v35 · v40 제목 포함 · v57 찬송가 포함) */
-  var meet = [['오후찬양예배', cur['오후찬양예배_제목'], cur['오후찬양예배_기도'], cur['오후찬양예배_본문'], cur['오후찬양예배_설교'], cur['오후찬양예배_찬송가']],
-              ['수요기도회', cur['수요기도회_제목'], cur['수요기도회_기도'], cur['수요기도회_본문'], cur['수요기도회_설교'], cur['수요기도회_찬송가']],
-              ['아둘람기도회', cur['아둘람기도회_제목'], cur['아둘람기도회_기도'], cur['아둘람기도회_본문'], cur['아둘람기도회_설교'], cur['아둘람기도회_찬송가']]]
+  var meet = [['오후찬양예배', cur['오후찬양예배_제목'], cur['오후찬양예배_기도'], cur['오후찬양예배_본문'], cur['오후찬양예배_설교'], cur['오후찬양예배_설교자'], cur['오후찬양예배_찬송가']],
+              ['수요기도회', cur['수요기도회_제목'], cur['수요기도회_기도'], cur['수요기도회_본문'], cur['수요기도회_설교'], cur['수요기도회_설교자'], cur['수요기도회_찬송가']],
+              ['아둘람기도회', cur['아둘람기도회_제목'], cur['아둘람기도회_기도'], cur['아둘람기도회_본문'], cur['아둘람기도회_설교'], cur['아둘람기도회_설교자'], cur['아둘람기도회_찬송가']]]
     .map(function (r) {
       var bits = [];
       if (String(r[1] || '').trim()) bits.push(String(r[1]).trim());
       if (String(r[2] || '').trim()) bits.push('기도 ' + String(r[2]).trim());
       if (String(r[3] || '').trim()) bits.push('본문 ' + String(r[3]).trim());
       if (String(r[4] || '').trim()) bits.push('설교 ' + String(r[4]).trim());
-      if (String(r[5] || '').trim()) bits.push('찬송 ' + String(r[5]).trim());
+      if (String(r[5] || '').trim()) bits.push('설교자 ' + String(r[5]).trim());
+      if (String(r[6] || '').trim()) bits.push('찬송 ' + String(r[6]).trim());
       if (!bits.length) return '';
       return '<div class="hm-meet"><b>' + esc(r[0]) + '</b> ' + linkMembersInHTML(esc(bits.join(' · '))) + '</div>';
     }).join('');
@@ -7399,6 +7490,7 @@ function homeBulletinHTML() {
     homeCardToolsHTML('bulletin') + head +
     '<div class="hm-row' + (unread > 0 ? ' has-change' : '') + '">' +
       '<div class="hm-top"><b>' + esc(cur['주차'] || '주차 없음') + '</b>' +
+        bulletinWeekBadgeHTML(bulletinWeekRole(cur, rows)) +
         (date ? '<span class="hm-when">' + esc(date) + ' ' + esc(dowOf(date)) + '요일' +
           (bulletinIsPast(cur) ? ' · 지난 주차' : '') + '</span>' : '') +
         '<span class="hm-right">' + badge(cur['상태'] || '대기') +
@@ -10486,6 +10578,63 @@ function bulletinDateChanged(value) {
   bulletinNoteSync();
 }
 
+/* ==============================================================
+ * v58 — 주보 주차 색 구분: 이번 주(지금 기준 주차) / 지난주(이전 회차) / 예정(뒤 회차)
+ *   · 이번 주 = bulletinDefaultId(진행 중·예정 중 가장 가까운 주차, 없으면 가장 최근 날짜 주차)
+ *   · 지난주 = 그 주차보다 앞선 주일 날짜의 회차 · 예정 = 그 뒤 날짜의 회차
+ *   · 색: 이번 주 = 선명한 남색/파랑 + «이번 주» 배지 · 지난주 = 차분한 회색/베이지 + «지난주» 배지
+ * ============================================================== */
+function bulletinThisWeekId(rows) {
+  rows = rows || [];
+  return rows.length ? String(bulletinDefaultId(rows) || '') : '';
+}
+
+/** 이 주보의 주차 구분 — 'this'(이번 주) · 'past'(지난주 · 이전 회차) · 'next'(예정) */
+function bulletinWeekRole(r, rows, thisId) {
+  rows = rows || [];
+  var tid = (thisId === undefined || thisId === null) ? bulletinThisWeekId(rows) : String(thisId || '');
+  var id = String(r && r['ID'] || '').trim();
+  if (tid && id && id === tid) return 'this';
+  var base = null;
+  for (var i = 0; i < rows.length; i++) {
+    if (String(rows[i]['ID'] || '').trim() === tid) { base = rows[i]; break; }
+  }
+  var d = String(r && r['주일날짜'] || '').trim();
+  var bd = base ? String(base['주일날짜'] || '').trim() : '';
+  if (!bd || !d || d >= bd) return 'next';
+  return 'past';
+}
+
+function bulletinWeekRoleClass(role) {
+  return role === 'this' ? ' this-week' : (role === 'past' ? ' past-week' : (role === 'next' ? ' next-week' : ''));
+}
+
+/** «이번 주» · «지난주» · «예정» 배지 */
+function bulletinWeekBadgeHTML(role) {
+  if (role === 'this') return '<span class="bw-badge bw-badge-this">이번 주</span>';
+  if (role === 'past') return '<span class="bw-badge bw-badge-past">지난주</span>';
+  if (role === 'next') return '<span class="bw-badge bw-badge-next">예정</span>';
+  return '';
+}
+
+/** 주보 편집 카드 맨 위 안내 띠 — 배지와 함께 이번 주 / 지난주 / 예정을 색으로 알려 줍니다 */
+function bulletinWeekFlagHTML(role, row, draft) {
+  row = row || {};
+  var date = String(row['주일날짜'] || '').trim();
+  var week = String(row['주차'] || '').trim();
+  var tail = [date, week].filter(function (x) { return !!x; }).join(' · ');
+  var cls = role === 'this' ? 'this' : (role === 'past' ? 'past' : 'next');
+  var text = '';
+  if (role === 'this') {
+    text = draft ? '새 주보 작성 중 — 이번 주 주보입니다.' : ('이번 주 주보' + (tail ? ' — ' + tail : ''));
+  } else if (role === 'past') {
+    text = '지난주 주보' + (tail ? ' — ' + tail : '') + ' · 이전 회차';
+  } else {
+    text = '예정 주보' + (tail ? ' — ' + tail : '');
+  }
+  return '<div class="b-week-flag ' + cls + '" role="note">' + bulletinWeekBadgeHTML(role) + '<span>' + esc(text) + '</span></div>';
+}
+
 /** 주보 탭 맨 위 주차 선택 바 — 진행 중·예정 주차와 지난 주차를 나눠 보여 줍니다. */
 function bulletinWeekBarHTML(rows, draft, cur) {
   if (!rows.length) return '';
@@ -10496,16 +10645,19 @@ function bulletinWeekBarHTML(rows, draft, cur) {
   });
   upcoming.reverse();   // 진행 중·예정은 가까운 날짜가 먼저
 
+  var chipThisId = bulletinThisWeekId(rows);
   function chip(r) {
     var isPast = bulletinIsPast(r);
     var on = !draft && String(r['ID']) === curId;
     var bu = changeUnreadCount('주보작업', r['ID']);
     var date = String(r['주일날짜'] || '').trim();
+    var role = bulletinWeekRole(r, rows, chipThisId);
     return '<button type="button" class="b-wk-chip' + (on ? ' on' : '') + (isPast ? ' past' : '') + '"' +
-      ' data-act="bul-week" data-id="' + esc(r['ID']) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+      ' data-act="bul-week" data-id="' + esc(r['ID']) + '" data-week-role="' + role + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
       '<span class="b-wk-date">' + esc(date || '날짜 없음') + '</span>' +
       '<span class="b-wk-name">' + esc(r['주차'] || '주차 없음') + '</span>' +
       '<span class="b-wk-state">' + esc(r['상태'] || '대기') + (isPast ? ' · 지난 주차' : '') + '</span>' +
+      bulletinWeekBadgeHTML(role) +
       (bu > 0 ? '<span class="b-wk-unread">미확인 ' + bu + '</span>' : '') +
     '</button>';
   }
@@ -10575,20 +10727,25 @@ function bulletinRecentCardHTML(r) {
   var lines = [
     bulletinRecentLineHTML('1부', [['기도', r['기도1부']], ['본문', r['본문1부']], ['설교', r['설교1부']]]),
     bulletinRecentLineHTML('2부', [['기도', r['기도2부']], ['본문', r['본문2부']], ['설교', r['설교2부']]]),
+    /* v58 — 설교자: 값이 있을 때만 한 줄 (1·2부 공통 한 칸) */
+    bulletinRecentLineHTML('설교자', [['', r['설교자1·2부']]]),
     /* v57 — 찬송가: 1·2부는 한 줄 따로, 기도회는 그 기도회 줄 끝에 «찬송 542, 412» */
     bulletinRecentLineHTML('찬송', [['', r['찬송가1·2부']]]),
-    bulletinRecentLineHTML('오후찬양', [['', r['오후찬양예배_제목']], ['기도', r['오후찬양예배_기도']], ['본문', r['오후찬양예배_본문']], ['설교', r['오후찬양예배_설교']], ['찬송', r['오후찬양예배_찬송가']]]),
-    bulletinRecentLineHTML('수요', [['', r['수요기도회_제목']], ['기도', r['수요기도회_기도']], ['본문', r['수요기도회_본문']], ['설교', r['수요기도회_설교']], ['찬송', r['수요기도회_찬송가']]]),
-    bulletinRecentLineHTML('아둘람', [['', r['아둘람기도회_제목']], ['기도', r['아둘람기도회_기도']], ['본문', r['아둘람기도회_본문']], ['설교', r['아둘람기도회_설교']], ['찬송', r['아둘람기도회_찬송가']]])
+    bulletinRecentLineHTML('오후찬양', [['', r['오후찬양예배_제목']], ['기도', r['오후찬양예배_기도']], ['본문', r['오후찬양예배_본문']], ['설교', r['오후찬양예배_설교']], ['설교자', r['오후찬양예배_설교자']], ['찬송', r['오후찬양예배_찬송가']]]),
+    bulletinRecentLineHTML('수요', [['', r['수요기도회_제목']], ['기도', r['수요기도회_기도']], ['본문', r['수요기도회_본문']], ['설교', r['수요기도회_설교']], ['설교자', r['수요기도회_설교자']], ['찬송', r['수요기도회_찬송가']]]),
+    bulletinRecentLineHTML('아둘람', [['', r['아둘람기도회_제목']], ['기도', r['아둘람기도회_기도']], ['본문', r['아둘람기도회_본문']], ['설교', r['아둘람기도회_설교']], ['설교자', r['아둘람기도회_설교자']], ['찬송', r['아둘람기도회_찬송가']]])
   ].join('');
   var news = String(r['교회소식_광고'] || '').trim();
   var newsHtml = news
     ? '<div class="br-row br-row-news"><span class="br-k">소식</span><span class="br-v br-news">' + esc(news) + '</span></div>'
     : '';
   var body = lines + newsHtml;
-  return '<article class="b-recent-card" data-recent-id="' + esc(r['ID'] || '') + '">' +
+  /* v58 — 지난 회차 카드는 차분한 회색/베이지(«지난주» 배지), 이번 주로 꼽히면 파랑(«이번 주» 배지) */
+  var role = bulletinWeekRole(r, state.data.bulletin || []);
+  return '<article class="b-recent-card" data-week-role="' + role + '" data-recent-id="' + esc(r['ID'] || '') + '">' +
     '<div class="br-top">' +
       '<span class="br-date">' + esc(date || '날짜 없음') + '</span>' +
+      bulletinWeekBadgeHTML(role) +
       (week ? '<span class="br-week">' + esc(week) + '</span>' : '') +
       badge(status) +
       (note ? '<span class="br-note">' + esc(note) + '</span>' : '') +
@@ -10631,11 +10788,13 @@ function bulletinHTML() {
   var cur = currentBulletin();
   var draft = state.bul.draft;
 
+  var wThisId = bulletinThisWeekId(rows);
   var opts = bulletinSorted(rows).map(function (r) {
     var bu = changeUnreadCount('주보작업', r['ID']);
+    var wRole = bulletinWeekRole(r, rows, wThisId);
     return '<option value="' + esc(r['ID']) + '"' + (!draft && cur && r['ID'] === cur['ID'] ? ' selected' : '') + '>' +
       esc(r['주일날짜'] || '날짜 없음') + ' · ' + esc(r['주차'] || '주차 없음') + ' (' + esc(r['상태'] || '대기') + ')' +
-      (bulletinIsPast(r) ? ' · 지난 주차' : '') +
+      (wRole === 'this' ? ' · 이번 주' : (bulletinIsPast(r) ? ' · 지난 주차' : '')) +
       (bu > 0 ? ' · 미확인 ' + bu : '') + '</option>';
   }).join('');
   if (draft || !rows.length) {
@@ -10701,7 +10860,7 @@ function bulletinHTML() {
     if (!curId) return '';
     return WORSHIP_ROWS.map(function (row) {
       return [row[1], row[2]].map(fieldNote).join('');
-    }).join('') + fieldNote('찬송가1·2부') + fieldNote('다음주1부기도') + fieldNote('다음주2부기도');
+    }).join('') + fieldNote('설교자1·2부') + fieldNote('찬송가1·2부') + fieldNote('다음주1부기도') + fieldNote('다음주2부기도');
   }
   var worshipSec =
     '<div class="b-sec bw-main"><h3>예배 — 1부 · 2부</h3>' +
@@ -10712,6 +10871,9 @@ function bulletinHTML() {
           return '<span class="bw-r">' + esc(row[0]) + '</span>' +
             worshipCell(row[1], row[0] + ' 1부') + worshipCell(row[2], row[0] + ' 2부');
         }).join('') +
+        /* v58 — 설교자 1·2부 (1부·2부 두 칸을 가로지르는 한 줄 · 예: 이정환 목사) */
+        '<span class="bw-r">설교자</span>' +
+          worshipCell('설교자1·2부', '설교자 1·2부', '예: 이정환 목사', 'bw-preacher bw-span') +
         /* v57 — 찬송가 1·2부 (1부·2부 두 칸을 가로지르는 한 줄 · 예: 542, 412) */
         '<span class="bw-r">찬송가</span>' +
           worshipCell('찬송가1·2부', '찬송가 1·2부', '예: 542, 412', 'bw-hymn bw-span') +
@@ -10744,12 +10906,14 @@ function bulletinHTML() {
   var PRAYER_ROW_KEYS = ['제목', '기도', '본문', '설교'];
   var prayerSec = PRAYER_MEETINGS.map(function (m) {
     var keys = PRAYER_ROW_KEYS.map(function (k) { return m.prefix + k; });
-    /* v57 — 각 기도회 카드에 찬송가 한 줄(제목 → 기도 → 본문 → 설교제목 → 찬송가 → 다음주 기도) */
-    var allKeys = keys.concat([m.prefix + '찬송가', m.nextKey]);
+    /* v57 — 각 기도회 카드에 찬송가 한 줄 · v58 — 설교자 한 줄(제목 → 기도 → 본문 → 설교제목 → 설교자 → 찬송가 → 다음주 기도) */
+    var allKeys = keys.concat([m.prefix + '설교자', m.prefix + '찬송가', m.nextKey]);
     var rows = keys.map(function (k, i) {
       return '<span class="bw-r">' + esc(PRAYER_ROW_LABELS[i]) + '</span>' +
         worshipCell(k, m.label + ' ' + PRAYER_ROW_LABELS[i], i === 0 ? m.titlePh : '');
     }).join('') +
+      '<span class="bw-r">설교자</span>' +
+      worshipCell(m.prefix + '설교자', m.label + ' 설교자', '예: 이정환 목사', 'bw-preacher') +
       '<span class="bw-r">찬송가</span>' +
       worshipCell(m.prefix + '찬송가', m.label + ' 찬송가', '예: 542, 412', 'bw-hymn') +
       '<span class="bw-r">다음주 기도</span>' +
@@ -10776,11 +10940,15 @@ function bulletinHTML() {
   var noteVolAuto = (!noteParts.vol && noteAutoVol) ? '1' : '0';
   var noteChgCls = (curId && changeHasField('주보작업', curId, '비고')) ? ' chg-input' : '';
 
-  return '<div class="stack"><section class="panel b-panel">' +
+  /* v58 — 이번 주(지금 기준 주차) · 지난주(이전 회차) · 예정을 카드 상단 배지와 카드 색으로 구분합니다 */
+  var weekRole = draft ? 'this' : (cur ? bulletinWeekRole(cur, rows) : 'next');
+  var panelRoleCls = weekRole === 'this' ? ' b-this-week' : (weekRole === 'past' ? ' b-past-week' : ' b-next-week');
+  return '<div class="stack"><section class="panel b-panel' + panelRoleCls + '">' +
     '<div class="panel-head"><h2>주보 작업 — 한 주를 한 장으로</h2>' +
       (unreadB > 0 ? '<span class="chg-count" data-unread="' + unreadB + '">' + unreadB + '</span>' : '') +
       (unreadB > 0 && isAdminUser() ? '<button class="btn ghost sm" type="button" data-act="chg-ack" data-tab="주보작업" data-id="' + esc(curId) + '">' + ackLabel() + '</button>' : '') +
       changeSectionAckButton('주보작업') + '</div>' +
+    bulletinWeekFlagHTML(weekRole, cur, draft) +
     bulletinWeekBarHTML(rows, draft, cur) +
     '<div class="b-bar">' +
       '<select id="bSel" class="b-pick" data-act="bul-pick" aria-label="주차 선택">' + opts + '</select>' +
@@ -11672,6 +11840,208 @@ function refreshData() {
 }
 
 /* ==============================================================
+ * v58 — 다른 기기 실시간 신호 (Firebase Realtime Database · REST SSE)
+ * --------------------------------------------------------------
+ *  · 서버(getDashboardData·login)가 내려 주는 syncDbUrl 이 있을 때만 켜집니다.
+ *    (ScriptProperties FIREBASE_RTDB_URL 이 없으면 빈 문자열 → 아무 것도 하지 않음)
+ *  · 무거운 Firebase SDK 없이 EventSource 하나로 syncDbUrl + '/sync/staffPortal.json' 을 구독합니다.
+ *    서버는 시트 쓰기가 성공할 때마다 { v: <epoch ms>, scope: '<탭/동작>' } 만 적습니다(비개인정보 신호).
+ *  · 연결되면 처음 오는 put 이벤트(현재 값)는 기준값으로만 삼키고, 그 뒤 v 가 커졌을 때만 반응합니다.
+ *  · 입력칸에 포커스가 있거나 · 모달이 열려 있거나 · 저장하지 않은 편집(주보·새벽오솔길·주일출석 …)이
+ *    있으면 화면을 새로 그리지 않고 위쪽에 «다른 기기에서 업데이트됨 · 적용» 알림 바만 띄웁니다.
+ *    편집 중이 아니면 400ms 디바운스로 조용히 refreshData() 를 한 번 실행합니다(중복 호출 방지).
+ *  · 연결이 끊기면 2초 → 5초 → 15초 → 30초 간격으로 다시 연결하고, 로그아웃하면 닫습니다.
+ * ============================================================== */
+var SYNC_RETRY_DELAYS = [2000, 5000, 15000, 30000];
+var SYNC_DEBOUNCE_MS = 400;
+var SYNC_MODAL_IDS = ['modal', 'pwModal', 'linkModal', 'outModal', 'memberModal', 'counselModal', 'eventModal', 'loginGuideModal', 'pwGuideModal'];
+var SYNC_BULLETIN_FIELDS = ['주차', '주일날짜', '상태', '비고', '교회소식_광고', '교역자 일정',
+  '기도1부', '기도2부', '본문1부', '본문2부', '설교1부', '설교2부', '설교자1·2부', '찬송가1·2부',
+  '오후찬양예배_제목', '오후찬양예배_기도', '오후찬양예배_본문', '오후찬양예배_설교', '오후찬양예배_설교자', '오후찬양예배_찬송가', '다음주오후기도',
+  '수요기도회_제목', '수요기도회_기도', '수요기도회_본문', '수요기도회_설교', '수요기도회_설교자', '수요기도회_찬송가', '다음주수요기도',
+  '아둘람기도회_제목', '아둘람기도회_기도', '아둘람기도회_본문', '아둘람기도회_설교', '아둘람기도회_설교자', '아둘람기도회_찬송가', '다음주금요기도',
+  '다음주1부기도', '다음주2부기도'];
+var syncWatch = { es: null, url: '', lastV: 0, opened: false, first: true, retry: 0,
+                  timer: null, debounce: null, applying: false, again: false, pending: false, scope: '' };
+
+/** 서버 응답에서 syncDbUrl 만 꺼냅니다 — 응답에 없으면 null(그대로 두기) */
+function syncDbUrlOf(res) {
+  if (res && typeof res.syncDbUrl === 'string') return res.syncDbUrl.trim().replace(/\/+$/, '');
+  return null;
+}
+
+/** 서버가 준 주소를 받아 구독을 켜거나 끕니다 (빈 문자열이면 끄기) */
+function syncSetDbUrl(url) {
+  var next = String(url == null ? '' : url).trim().replace(/\/+$/, '');
+  state.syncDbUrl = next;
+  if (!next) { syncStop(); return; }
+  if (syncWatch.url !== next || !syncWatch.es) syncStart();
+}
+
+/** 구독을 완전히 닫습니다 (로그아웃 · 주소 없음) */
+function syncStop() {
+  if (syncWatch.timer) { clearTimeout(syncWatch.timer); syncWatch.timer = null; }
+  if (syncWatch.debounce) { clearTimeout(syncWatch.debounce); syncWatch.debounce = null; }
+  if (syncWatch.es) { try { syncWatch.es.close(); } catch (e) {} }
+  syncWatch.es = null; syncWatch.url = ''; syncWatch.lastV = 0; syncWatch.opened = false; syncWatch.first = true;
+  syncWatch.retry = 0; syncWatch.pending = false; syncWatch.again = false; syncWatch.applying = false; syncWatch.scope = '';
+  syncHideBar();
+}
+
+/** EventSource 로 sync/staffPortal.json 구독 시작 */
+function syncStart() {
+  var base = String(state.syncDbUrl || '').trim();
+  if (!base) return;
+  if (typeof EventSource !== 'function') return;   // 아주 오래된 브라우저 — 조용히 넘어감
+  if (syncWatch.es && syncWatch.url === base) return;
+  if (syncWatch.es) { try { syncWatch.es.close(); } catch (e) {} }
+  if (syncWatch.timer) { clearTimeout(syncWatch.timer); syncWatch.timer = null; }
+  syncWatch.url = base;
+  var es;
+  try { es = new EventSource(base + '/sync/staffPortal.json'); } catch (e) { syncWatch.url = ''; return; }
+  syncWatch.es = es;
+  syncWatch.opened = false;
+  syncWatch.first = true;      // 이 연결의 첫 put(현재 값)은 기준값으로만
+  es.addEventListener('put', function (ev) { syncOnEvent_(es, ev); });
+  es.onopen = function () { if (syncWatch.es === es) { syncWatch.opened = true; syncWatch.retry = 0; } };
+  es.onerror = function () {
+    if (syncWatch.es !== es) return;
+    try { es.close(); } catch (e) {}
+    syncWatch.es = null;
+    syncScheduleReconnect();
+  };
+}
+
+function syncScheduleReconnect() {
+  if (syncWatch.timer) return;
+  var base = String(state.syncDbUrl || '').trim();
+  if (!base || !state.token) return;
+  var delay = SYNC_RETRY_DELAYS[Math.min(syncWatch.retry, SYNC_RETRY_DELAYS.length - 1)];
+  syncWatch.retry++;
+  syncWatch.timer = setTimeout(function () {
+    syncWatch.timer = null;
+    if (state.token && String(state.syncDbUrl || '').trim()) syncStart();
+  }, delay);
+}
+
+/** Firebase RTDB REST 스트림의 put 이벤트 — { path, data } */
+function syncOnEvent_(es, ev) {
+  if (syncWatch.es !== es) return;
+  var msg = null;
+  try { msg = JSON.parse(ev && ev.data ? ev.data : 'null'); } catch (e) { msg = null; }
+  var d = msg && msg.data;
+  var v = (d && typeof d === 'object') ? (Number(d.v) || 0) : 0;
+  var scope = (d && typeof d === 'object' && d.scope) ? String(d.scope) : '';
+  if (syncWatch.first) {
+    /* 첫 put 은 지금 값 그대로 — 기준값만 잡고 반응하지 않습니다.
+     * (재연결이면 끊긴 사이에 바뀐 값이 v 보다 크면 그때는 놓친 변경으로 보고 반응합니다) */
+    syncWatch.first = false;
+    var missed = syncWatch.lastV > 0 && v > syncWatch.lastV;
+    if (v > syncWatch.lastV) syncWatch.lastV = v;
+    if (missed) syncSignalChange(scope);
+    return;
+  }
+  if (v > syncWatch.lastV) {
+    syncWatch.lastV = v;
+    syncSignalChange(scope);
+  }
+}
+
+/** 다른 기기에서 바뀌었다는 신호 — 편집 중이면 알림 바만, 아니면 400ms 뒤 조용히 새로고침 */
+function syncSignalChange(scope) {
+  syncWatch.pending = true;
+  syncWatch.scope = scope || '';
+  if (syncBusyEditing()) { syncShowBar(); return; }
+  syncHideBar();
+  if (syncWatch.debounce) clearTimeout(syncWatch.debounce);
+  syncWatch.debounce = setTimeout(function () {
+    syncWatch.debounce = null;
+    if (syncWatch.applying) { syncWatch.again = true; return; }
+    if (!state.token) return;
+    if (syncBusyEditing()) { syncShowBar(); return; }
+    syncWatch.applying = true;
+    syncWatch.pending = false;
+    refreshData().then(function () {
+      syncWatch.applying = false;
+      if (syncWatch.again) { syncWatch.again = false; syncSignalChange(syncWatch.scope); }
+    }, function () {
+      syncWatch.applying = false;
+    });
+  }, SYNC_DEBOUNCE_MS);
+}
+
+/** 편집 중이라 화면을 새로 그리면 안 되는 순간인지 — 입력칸 포커스 · 모달 열림 · 저장하지 않은 편집 */
+function syncBusyEditing() {
+  try {
+    var ae = (typeof document !== 'undefined') ? document.activeElement : null;
+    if (ae && ae !== document.body) {
+      var tag = String(ae.tagName || '').toUpperCase();
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || ae.isContentEditable) return true;
+    }
+  } catch (e) {}
+  if (syncAnyModalOpen()) return true;
+  if (state.editing) return true;
+  if (state.bul && state.bul.draft) return true;
+  if (state.tab === 'bulletin' && bulletinFormDirty()) return true;
+  if (state.dawn && state.dawn.dirty) return true;
+  if (state.sa && state.sa.dirty) return true;
+  if (state.leader && state.leader.dirty) return true;
+  if (state.push && state.push.confirm) return true;
+  return false;
+}
+
+function syncAnyModalOpen() {
+  for (var i = 0; i < SYNC_MODAL_IDS.length; i++) {
+    var el = $('#' + SYNC_MODAL_IDS[i]);
+    if (el && el.classList && !el.classList.contains('hidden')) return true;
+  }
+  return false;
+}
+
+/** 주보 편집 중 저장하지 않은 변경이 있는지 — 화면에 적힌 값과 저장된 주보를 칸마다 비교 */
+function bulletinFormDirty() {
+  try {
+    if (state.tab !== 'bulletin' || !$('#bForm')) return false;
+    var cur = currentBulletin();
+    if (!cur) return true;              // 새 주보/초안
+    var vals = collectBulletin();
+    for (var i = 0; i < SYNC_BULLETIN_FIELDS.length; i++) {
+      var k = SYNC_BULLETIN_FIELDS[i];
+      var now = String(vals[k] === undefined || vals[k] === null ? '' : vals[k]).trim();
+      var was = String(cur[k] === undefined || cur[k] === null ? '' : cur[k]).trim();
+      if (now !== was) return true;
+    }
+  } catch (e) {}
+  return false;
+}
+
+function syncShowBar() {
+  var el = $('#syncBar');
+  if (!el) return;
+  el.innerHTML = '🔔 다른 기기에서 업데이트됨' +
+    '<button type="button" class="sync-apply" data-act="sync-apply">적용</button>' +
+    '<span class="sync-hint">지금 입력 중인 내용은 그대로 둡니다.</span>';
+  el.classList.remove('hidden');
+}
+function syncHideBar() {
+  var el = $('#syncBar');
+  if (!el) return;
+  el.classList.add('hidden');
+  el.innerHTML = '';
+}
+/** 알림 바의 [적용] — 지금 화면을 새 데이터로 다시 그립니다(입력하던 내용은 덮어씁니다) */
+function syncApplyPending() {
+  if (syncWatch.timer) { clearTimeout(syncWatch.timer); syncWatch.timer = null; }
+  if (syncWatch.debounce) { clearTimeout(syncWatch.debounce); syncWatch.debounce = null; }
+  syncWatch.pending = false;
+  syncWatch.again = false;
+  syncHideBar();
+  if (!state.token) return;
+  syncWatch.applying = true;
+  refreshData().then(function () { syncWatch.applying = false; }, function () { syncWatch.applying = false; });
+}
+
+/* ==============================================================
  * 모달 열기/닫기
  * ============================================================== */
 function openModal(sel) {
@@ -12174,6 +12544,8 @@ function signIn(e) {
     state.remember = (typeof res.remember === 'boolean') ? res.remember : remember;
     state.appUrl = String(res.webAppUrl || '').trim();
     state.appUrlPreview = !!res.webAppPreview;
+    var syncUrlLogin = syncDbUrlOf(res);
+    if (syncUrlLogin !== null) syncSetDbUrl(syncUrlLogin);
     saveSession(res.token, res.user, state.remember);
     homeLayoutCache = null;      // 🎛️ 계정이 바뀌면 그 계정의 홈 배치를 다시 읽습니다
     state.homeEdit = false;
@@ -12223,6 +12595,9 @@ function signOut(expired) {
   state.user = null;
   state.appUrl = '';
   state.appUrlPreview = false;
+  /* v58 — 로그아웃하면 다른 기기 신호 구독(SSE)을 닫습니다 */
+  syncStop();
+  state.syncDbUrl = '';
   state.sc.tab = '';
   state.data = { workLog: [], mokjang: [], project: [], projectTodo: [], bulletin: [], attendance: [], dawnSchedule: [], dawnScheduleError: '', departmentReport: [], departmentReportError: '', sundaySummary: null, counseling: [], counselingError: '', calendar: [], members: [], changeLogs: [] };
   state.memScope = '전체';
@@ -13548,6 +13923,8 @@ function pushAction(act, el) {
 var ACTIONS = {
   'tab': function (el) { setTab(el.getAttribute('data-tab')); },
   'retry': function () { loadAll(); },
+  /* v58 — 다른 기기 업데이트 알림 바의 [적용] */
+  'sync-apply': function () { syncApplyPending(); },
   /* v47 — 저장된 로그인 토큰 복원 상자 단추 */
   'restore-retry': function () { restoreRetryNow(); },
   'restore-forget': function () { restoreForget(); },
