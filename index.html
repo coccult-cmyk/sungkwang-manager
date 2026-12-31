@@ -2489,6 +2489,21 @@
     .cn-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
     .cn-meta .cn-edit { margin-left: auto; }
     .cn-empty { color: var(--muted); font-size: 13px; font-weight: 500; }
+    /* v59 — 상담 기록 정리·접기: 머리 오른쪽 «접기 ▾ / 펼치기 ▸» · 접힌 카드는 한 줄 컴팩트 */
+    .cn-card .card-head { flex-wrap: wrap; }
+    .cn-card .cn-toggle { flex: 0 0 auto; white-space: nowrap; }
+    .cn-old-toggle, .cn-all-toggle { white-space: nowrap; }
+    .cn-old-foot { display: flex; justify-content: center; margin-top: 10px; }
+    .cn-card.is-collapsed { flex-direction: row; flex-wrap: wrap; align-items: center; align-self: start; gap: 2px 8px; padding: 9px 12px; }
+    .cn-card.is-collapsed .card-head { display: contents; }
+    .cn-card.is-collapsed .cn-when { order: 1; }
+    .cn-card.is-collapsed .card-head .when { order: 2; margin-left: 0; }
+    .cn-card.is-collapsed .card-title { order: 3; flex: 1 1 60px; min-width: 0; margin: 0; font-size: 15.5px; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cn-card.is-collapsed .card-head .btn { order: 4; }
+    .cn-card.is-collapsed .card-head .cn-toggle { order: 5; }
+    .cn-card.is-collapsed .chg-note,
+    .cn-card.is-collapsed .card-body,
+    .cn-card.is-collapsed .cn-meta { display: none; }
     .mem-filter { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
     .mem-filter .search { flex: 1 1 220px; margin: 0; }
     /* 성도명부 1단 교구·구분 토글 · 2단 목장·소속 토글 (v27) */
@@ -2708,6 +2723,12 @@
     .mc-who { background: #eef4f9; border-radius: 999px; padding: 1px 7px; font-weight: 700; color: var(--brand-soft); }
     .mc-body { margin-top: 4px; font-size: 13.5px; color: var(--ink); white-space: pre-wrap; }
     .mc-empty { font-size: 13px; color: var(--muted); padding: 6px 2px; }
+    /* v59 — 성도 상세의 상담 기록도 접기/펼치기 (이전교적자료는 기본 접힘) */
+    .mc-item.is-collapsed { padding: 6px 10px; }
+    .mc-item.is-collapsed .mc-body { display: none; }
+    .mc-toggle { flex: 0 0 auto; border: 1px solid var(--line); background: #fff; color: var(--brand-soft); border-radius: 999px; font: inherit; font-size: 11.5px; font-weight: 700; padding: 3px 9px; min-height: 30px; cursor: pointer; white-space: nowrap; touch-action: manipulation; }
+    .mc-toggle:active { background: #eef4f9; }
+    .mc-legacy-tag { font-size: 11px; font-weight: 700; color: #8a6d1f; background: #fdf3d8; border: 1px solid #e8d6a4; border-radius: 999px; padding: 1px 7px; }
 
     /* ============================================================
        ✅ 주일출석 — 교역자·안내위원 체크
@@ -3530,6 +3551,16 @@
  *       첫 put 은 기준값으로만 삼키고 v 가 커지면 반응 — 편집 중(입력칸 포커스·모달·미저장)이면
  *       «다른 기기에서 업데이트됨 · 적용» 알림 바만, 아니면 400ms 디바운스로 조용히 refreshData() */
 
+/* v59 (2026-12-31) — 🧹 상담 기록 정리 · 접기
+ *   · 사용자 지시: "슼매니져 상담기록에 최근 것만 남기고 예전 것은 나오지 않게 해줘. 또 개별 상담 기록 역시 닫을 수 있게 해 주고."
+ *   · 예전 교적 자료(isLegacyCounsel — 상담자 '이전교적자료' 또는 내용이 '[이전교적자료]' 로 시작)와
+ *     오늘 기준 90일이 지난 기록은 성도관리 탭 기본 화면에서 숨기고(카드 DOM 도 만들지 않음),
+ *     «이전 기록 보기 (N건)» 버튼(data-act="counsel-old-toggle")으로 펼쳐 봅니다(기본 OFF · 다시 누르면 숨기기)
+ *   · 개별 카드 헤더 오른쪽 «접기 ▾ / 펼치기 ▸»(data-act="counsel-toggle") — 1줄 컴팩트 카드(.cn-card.is-collapsed)
+ *     접힘 상태는 state.counselCollapsed · localStorage 'sk_counsel_collapsed_v1' 에 기억(새로고침 유지)
+ *   · 헤더 «모두 접기 / 모두 펼치기»(data-act="counsel-collapse-all") · 성도 상세 모달 .mc-item 도 접기/펼치기(data-act="mc-toggle")
+ *     (성도 상세의 이전교적자료 항목은 기본 접힘) · 상담기록 시트·Code.gs 는 그대로 */
+
 var STORAGE_KEY = 'sgc_portal_session_v1';
 
 /* 앱 아이콘 — data: URI 로 심어 두어 앱스 스크립트 샌드박스·미리보기에서도 그대로 보입니다.
@@ -3792,6 +3823,9 @@ var state = {
   memScope: '전체',
   memGroup: '',
   counsel: null,
+  /* v59 — 상담 기록 접기 상태({ [id]: true } · 성도 상세는 'mc:<id>' 키) · 예전 기록 펼침(기본 OFF) */
+  counselCollapsed: null,
+  counselShowOld: false,
   person: 'all',
   gu: '1교구',
   mokView: '진행중',
@@ -4589,14 +4623,20 @@ function memberCounselHTML(m) {
   if (!rows.length) {
     return '<div class="mc-wrap">' + head + '<div class="mc-empty">등록된 상담 기록이 없습니다.</div></div>';
   }
-  var items = rows.map(function (r) {
+  var items = rows.map(function (r, idx) {
     var when = [String(r['날짜'] || '').trim(), String(r['시각'] || '').trim()].filter(function (v) { return !!v; }).join(' ');
     var who = String(r['상담자'] || '').trim();
     var body = String(r['통화내용'] || '').trim();
-    return '<div class="mc-item">' +
-      '<div class="mc-meta"><span class="mc-when">' + esc(when || '날짜 없음') + '</span>' +
+    var rid = String(r['ID'] || '').trim() || ('idx' + idx);
+    var leg = isLegacyCounsel(r);
+    var collapsed = counselMcCollapsed(r, rid);   /* v59 — 이전교적자료는 기본 접힘 */
+    return '<div class="mc-item' + (leg ? ' is-legacy' : '') + (collapsed ? ' is-collapsed' : '') + '" data-mc-id="' + esc(rid) + '">' +
+      '<div class="mc-meta">' +
+        '<button class="mc-toggle" type="button" data-act="mc-toggle" data-id="' + esc(rid) + '" aria-expanded="' + (collapsed ? 'false' : 'true') + '" aria-label="' + (collapsed ? '상담 기록 펼치기' : '상담 기록 접기') + '">' + (collapsed ? '펼치기 ▸' : '접기 ▾') + '</button>' +
+        '<span class="mc-when">' + esc(when || '날짜 없음') + '</span>' +
         (who ? '<span class="mc-who">상담 ' + esc(who) + '</span>' : '') +
-        (String(r['ID'] || '').trim() ? '<span>' + esc(String(r['ID'])) + '</span>' : '') + '</div>' +
+        (String(r['ID'] || '').trim() ? '<span>' + esc(String(r['ID'])) + '</span>' : '') +
+        (leg ? '<span class="mc-legacy-tag">이전 교적 자료</span>' : '') + '</div>' +
       '<p class="mc-body">' + linkMembersInHTML(esc(body || '(내용 없음)')) + '</p>' +
       '</div>';
   }).join('');
@@ -5214,9 +5254,154 @@ function counselNameHTML(r) {
   }
   return memberNameLinkHTML(who);
 }
+/* ---------------------------------------------------------------
+ * v59 — 상담 기록 정리 · 접기 (2026-12-31)
+ *   · 최근 90일 안의 상담만 기본 화면에 보이고, 예전 교적 자료(이전교적자료)와
+ *     오래된 기록은 «이전 기록 보기»로 펼쳐 봅니다(기본은 숨김 — DOM 도 만들지 않음).
+ *   · 개별 카드는 «접기 / 펼치기» 로 1줄 컴팩트 카드가 됩니다(이 기기에 기억).
+ * --------------------------------------------------------------- */
+var COUNSEL_RECENT_DAYS = 90;
+var COUNSEL_COLLAPSED_KEY = 'sk_counsel_collapsed_v1';
+
+/** 예전 교적에서 옮겨 온 상담 기록인지 — 상담자가 '이전교적자료' 이거나 내용이 '[이전교적자료]' 로 시작 */
+function isLegacyCounsel(r) {
+  if (!r) return false;
+  if (String(r['상담자'] || '').trim() === '이전교적자료') return true;
+  return String(r['통화내용'] || '').trim().indexOf('[이전교적자료]') === 0;
+}
+/** 'YYYY-MM-DD…' → 그날의 ms. 날짜 모양이 아니면 NaN */
+function counselDayMs(s) {
+  var m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(String(s || '').trim());
+  if (!m) return NaN;
+  return new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10)).getTime();
+}
+/** 최근 상담인지 — 예전 교적 자료가 아니고, 날짜(없으면 수정일)가 오늘 기준 90일 이내.
+ *  날짜·수정일이 모두 없거나 읽을 수 없으면 숨기지 않고 최근으로 봅니다(새 기록이 가려지지 않게). */
+function isRecentCounsel(r) {
+  if (!r || isLegacyCounsel(r)) return false;
+  var raw = String(r['날짜'] || '').trim() || String(r['수정일'] || '').trim();
+  if (!raw) return true;
+  var day = counselDayMs(raw);
+  if (isNaN(day)) return true;
+  var today = counselDayMs(todayStr());
+  if (isNaN(today)) return true;
+  return Math.round((today - day) / 86400000) <= COUNSEL_RECENT_DAYS;
+}
+/** 접힘 상태 기억 — state.counselCollapsed (localStorage sk_counsel_collapsed_v1) */
+function counselCollapsedMap() {
+  if (!state.counselCollapsed || typeof state.counselCollapsed !== 'object') {
+    var obj = null;
+    try {
+      var raw = (typeof localStorage !== 'undefined' && localStorage && localStorage.getItem)
+        ? localStorage.getItem(COUNSEL_COLLAPSED_KEY) : '';
+      if (raw) obj = JSON.parse(raw);
+    } catch (e) { obj = null; }
+    state.counselCollapsed = (obj && typeof obj === 'object' && !(obj instanceof Array)) ? obj : {};
+  }
+  return state.counselCollapsed;
+}
+function counselCollapsedSave() {
+  try {
+    if (typeof localStorage !== 'undefined' && localStorage && localStorage.setItem) {
+      localStorage.setItem(COUNSEL_COLLAPSED_KEY, JSON.stringify(state.counselCollapsed || {}));
+    }
+  } catch (e) {}
+}
+/** 성도관리 탭 카드 접힘 — 이 기기에 접힌 것으로 기억된 카드만 접어 둡니다(기본 펼침). */
+function counselIsCollapsed(id) { return counselCollapsedMap()[String(id || '')] === true; }
+function counselSetCollapsed(id, on) {
+  var k = String(id || '');
+  if (!k) return;
+  var map = counselCollapsedMap();
+  if (on) map[k] = true; else delete map[k];
+  counselCollapsedSave();
+}
+/** 성도 상세 모달의 기록 접힘 — 'mc:<id>' 키. 이전교적자료는 따로 펼치지 않았으면 기본 접힘. */
+function counselMcCollapsed(r, id) {
+  var k = 'mc:' + String(id || '');
+  var map = counselCollapsedMap();
+  if (Object.prototype.hasOwnProperty.call(map, k)) return map[k] === true;
+  return isLegacyCounsel(r);
+}
+function counselMcSetCollapsed(id, on) {
+  var k = 'mc:' + String(id || '');
+  if (!String(id || '')) return;
+  var map = counselCollapsedMap();
+  map[k] = on ? true : false;
+  counselCollapsedSave();
+}
+/** 성도관리 탭에 지금 그려지는 상담 기록 — 최근(기본) 또는 최근 + 예전 기록(이전 기록 보기) */
+function counselShownRows() {
+  var rows = counselingRows();
+  var recent = rows.filter(isRecentCounsel);
+  if (!state.counselShowOld) return recent;
+  var old = rows.filter(function (r) { return !isRecentCounsel(r); });
+  return recent.concat(old);
+}
+/** 지금 그려진 카드가 모두 접혀 있는지 */
+function counselAllCollapsed(rows) {
+  if (!rows || !rows.length) return false;
+  for (var i = 0; i < rows.length; i++) {
+    if (!counselIsCollapsed(rows[i]['ID'])) return false;
+  }
+  return true;
+}
+/** 카드 접기/펼치기 버튼 — 접힘: «펼치기 ▸» · 펼침: «접기 ▾» */
+function counselToggleBtnHTML(id, collapsed) {
+  return '<button class="btn ghost sm cn-toggle" type="button" data-act="counsel-toggle" data-id="' + esc(id) + '" aria-expanded="' + (collapsed ? 'false' : 'true') + '" aria-label="' + (collapsed ? '상담 기록 펼치기' : '상담 기록 접기') + '">' + (collapsed ? '펼치기 ▸' : '접기 ▾') + '</button>';
+}
+/** 카드 하나 접기/펼치기 — 수정 창은 열지 않습니다(버튼이 자기 data-act 로 먼저 잡힘) */
+function counselToggleCard(el) {
+  var id = String((el && el.getAttribute && el.getAttribute('data-id')) || '');
+  if (!id) return false;
+  counselSetCollapsed(id, !counselIsCollapsed(id));
+  render();
+  return true;
+}
+/** 모두 접기 / 모두 펼치기 — 지금 그려진 카드 전부 */
+function counselToggleAll() {
+  var rows = counselShownRows();
+  if (!rows.length) return false;
+  var collapse = !counselAllCollapsed(rows);
+  for (var i = 0; i < rows.length; i++) counselSetCollapsed(rows[i]['ID'], collapse);
+  render();
+  return true;
+}
+/** 이전 기록 보기 / 숨기기 (기본 OFF) */
+function counselToggleOld() {
+  state.counselShowOld = !state.counselShowOld;
+  render();
+  return true;
+}
+/** 성도 상세 모달의 기록 하나 접기/펼치기 — 화면을 다시 그리지 않고 그 항목만 접습니다 */
+function counselMcToggle(el) {
+  var id = String((el && el.getAttribute && el.getAttribute('data-id')) || '');
+  if (!id) return false;
+  var item = el;
+  while (item && item !== document && !(item.classList && item.classList.contains && item.classList.contains('mc-item'))) item = item.parentNode;
+  var cur;
+  if (item && item.classList && item.classList.contains) cur = item.classList.contains('is-collapsed');
+  else {
+    var map = counselCollapsedMap();
+    var k = 'mc:' + id;
+    cur = Object.prototype.hasOwnProperty.call(map, k) ? (map[k] === true) : false;
+  }
+  var next = !cur;
+  counselMcSetCollapsed(id, next);
+  if (item && item.classList) {
+    if (next) item.classList.add('is-collapsed'); else item.classList.remove('is-collapsed');
+  }
+  if (el && el.setAttribute) {
+    el.setAttribute('aria-expanded', next ? 'false' : 'true');
+    el.setAttribute('aria-label', next ? '상담 기록 펼치기' : '상담 기록 접기');
+    el.innerHTML = next ? '펼치기 ▸' : '접기 ▾';
+  }
+  return true;
+}
 /** 상담·통화 기록 하나 — 카드를 누르면 수정 창이 열립니다. */
 function counselCardHTML(r) {
   var id = String(r['ID'] || '');
+  var collapsed = counselIsCollapsed(id);
   var unread = changeUnreadCount('상담기록', id);
   var ackBtn = (unread > 0 && isAdminUser())
     ? '<button class="btn ghost sm" type="button" data-act="chg-ack" data-tab="상담기록" data-id="' + esc(id) + '" aria-label="' + ackLabel() + '">' + ackLabel() + '</button>'
@@ -5233,11 +5418,12 @@ function counselCardHTML(r) {
   var meta = [];
   if (mok) meta.push('<span class="mchip' + (changeHasField('상담기록', id, '목장') ? ' chg-field' : '') + '">' + esc(mok) + '</span>');
   if (tel) meta.push(memberTelHTML(tel, mem));
-  return '<article class="card cn-card' + (unread > 0 ? ' has-change' : '') + '" data-act="edit-counsel" data-id="' + esc(id) + '" role="button" tabindex="0">' +
+  return '<article class="card cn-card' + (unread > 0 ? ' has-change' : '') + (collapsed ? ' is-collapsed' : '') + '" data-act="edit-counsel" data-id="' + esc(id) + '" role="button" tabindex="0" aria-expanded="' + (collapsed ? 'false' : 'true') + '">' +
     '<div class="card-head">' +
       '<span class="cn-when">' + esc(when || '') + '</span>' +
       (String(r['상담자'] || '').trim() ? '<span class="when">상담 ' + esc(r['상담자']) + '</span>' : '') +
       ackBtn +
+      counselToggleBtnHTML(id, collapsed) +
     '</div>' +
     '<h3 class="card-title">' + counselNameHTML(r) +
       (unread > 0 ? '<span class="chg-count" data-unread="' + unread + '">' + unread + '</span>' : '') +
@@ -5399,20 +5585,39 @@ function refreshCounselMembers() {
 /** 📞 성도관리 탭 — 상담·통화 기록 목록 + 성도명부 검색·교구·목장 토글 */
 function counselHTML() {
   var rows = counselingRows();
+  /* v59 — 기본은 최근 상담만 표시. 예전 교적 자료·90일 지난 기록은 «이전 기록 보기»로만 펼침(기본 DOM 미생성) */
+  var recent = rows.filter(isRecentCounsel);
+  var old = rows.filter(function (r) { return !isRecentCounsel(r); });
+  var showOld = !!state.counselShowOld && old.length > 0;
+  var shown = showOld ? recent.concat(old) : recent;
   var unread = changeUnreadCount('상담기록');
   var members = memberActiveList();
   var warn = state.data.counselingError
     ? '<div class="dw-warn">상담기록 시트를 읽지 못했습니다: ' + esc(state.data.counselingError) + '</div>' : '';
+  var oldBtnLabel = (showOld ? '이전 기록 숨기기' : '이전 기록 보기') + ' (' + old.length + '건)';
+  var oldBtn = old.length
+    ? '<button class="btn ghost sm cn-old-toggle" type="button" data-act="counsel-old-toggle" aria-expanded="' + (showOld ? 'true' : 'false') + '">' + oldBtnLabel + '</button>'
+    : '';
+  var allBtn = shown.length > 1
+    ? '<button class="btn ghost sm cn-all-toggle" type="button" data-act="counsel-collapse-all">' + (counselAllCollapsed(shown) ? '모두 펼치기' : '모두 접기') + '</button>'
+    : '';
   var head = '<div class="panel-head"><h2>📞 성도관리</h2>' +
-    '<span class="hint">상담 기록 ' + rows.length + '건 · 성도 ' + members.length + '명</span>' +
+    '<span class="hint">최근 상담 ' + recent.length + '건' + (old.length ? ' · 예전 기록 ' + old.length + '건' : '') + ' · 성도 ' + members.length + '명</span>' +
     (unread > 0 && isAdminUser()
       ? '<button class="btn ghost sm" type="button" data-act="chg-ack-all" data-tab="상담기록">모두 확인<span class="chg-count">' + unread + '</span></button>'
       : '') +
+    oldBtn + allBtn +
     '<button class="btn sm primary" type="button" data-act="new-counsel">＋ 상담 기록</button></div>';
-  var note = '<div class="dw-note">전화번호(tel:)를 누르면 전화가 연결되면서 <b>상담 · 통화 기록</b> 창이 바로 열립니다. 통화 내용을 적고 저장하면 이 목록에 쌓이고, 카드를 눌러 고칠 수 있습니다. 아래 <b>성도명부</b>에서 이름·목장·전화번호로 성도를 찾아 누르면 상세·가족·수정 창이 열립니다. <b>전체 · 1교구 · 2교구 · 청년·기타</b> 토글로 교구를 고르고, 그 아래에서 목장(1목장~17목장 · 청년대학부 · 어린이부 · 새싹부 · 교역자직원 등)을 다시 고를 수 있습니다.</div>';
-  var list = rows.length
-    ? '<div class="cn-grid">' + rows.map(counselCardHTML).join('') + '</div>'
-    : '<div class="empty"><b>아직 상담 · 통화 기록이 없습니다</b>전화번호를 누르거나 ＋ 상담 기록으로 첫 기록을 남겨 보세요.</div>';
+  var note = '<div class="dw-note">전화번호(tel:)를 누르면 전화가 연결되면서 <b>상담 · 통화 기록</b> 창이 바로 열립니다. 통화 내용을 적고 저장하면 이 목록에 쌓이고, 카드를 눌러 고칠 수 있습니다. 최근 ' + COUNSEL_RECENT_DAYS + '일 안의 기록을 먼저 보여 주고, 예전 기록은 <b>이전 기록 보기</b>로 펼쳐 봅니다. 카드의 <b>접기</b>를 누르면 한 줄로 접힙니다. 아래 <b>성도명부</b>에서 이름·목장·전화번호로 성도를 찾아 누르면 상세·가족·수정 창이 열립니다. <b>전체 · 1교구 · 2교구 · 청년·기타</b> 토글로 교구를 고르고, 그 아래에서 목장(1목장~17목장 · 청년대학부 · 어린이부 · 새싹부 · 교역자직원 등)을 다시 고를 수 있습니다.</div>';
+  var list;
+  if (!rows.length) {
+    list = '<div class="empty"><b>아직 상담 · 통화 기록이 없습니다</b>전화번호를 누르거나 ＋ 상담 기록으로 첫 기록을 남겨 보세요.</div>';
+  } else if (!shown.length) {
+    list = '<div class="empty cn-old-empty"><b>최근 ' + COUNSEL_RECENT_DAYS + '일 이내 상담 기록이 없습니다.</b>예전 기록 ' + old.length + '건은 위의 <b>이전 기록 보기</b>로 펼쳐 볼 수 있습니다.</div>';
+  } else {
+    list = '<div class="cn-grid">' + shown.map(counselCardHTML).join('') + '</div>' +
+      (old.length && showOld ? '<div class="cn-old-foot">' + oldBtn + '</div>' : '');
+  }
 
   var filtered = counselMemberFilter();
   var memberPanel = '<div class="panel-head"><h2>성도명부</h2>' +
@@ -14019,6 +14224,11 @@ var ACTIONS = {
   'member-close': function () { closeMember(); },
   'new-counsel': function () { openCounsel({}); },
   'edit-counsel': function (el) { openCounselEdit(el.getAttribute('data-id')); },
+  /* v59 — 상담 기록 접기/펼치기 · 모두 접기 · 이전 기록 보기 · 성도 상세 기록 접기 */
+  'counsel-toggle': function (el) { counselToggleCard(el); },
+  'counsel-collapse-all': function () { counselToggleAll(); },
+  'counsel-old-toggle': function () { counselToggleOld(); },
+  'mc-toggle': function (el) { counselMcToggle(el); },
   'counsel-save': function () { saveCounsel(); },
   'counsel-close': function () { closeCounsel(); },
   /* 🔑 처음 로그인 안내 (v36) */
