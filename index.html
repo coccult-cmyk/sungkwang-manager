@@ -1742,6 +1742,8 @@
     .bw-grid input { width: 100%; min-width: 0; min-height: 36px; padding: 3px 6px; font-size: 13px; border-radius: 7px; }
     /* 수요기도회 · 아둘람기도회 (v35) — 1·2부로 나뉘지 않는 기도회라 기도·본문·설교제목 한 벌 */
     .bw-grid.bw-one { grid-template-columns: 54px minmax(0, 1fr); }
+    /* v57 — 찬송가 칸(예배 4곳마다 1줄씩 · 예: 542, 412). 예배 1·2부 카드에서는 1부·2부 두 칸을 가로질러 한 칸으로 */
+    .bw-grid .bw-span { grid-column: 2 / -1; }
     /* v40 — 수요·아둘람 제목 칸 · 다음주 기도 순서자 예고 · 지난주 예고 자동 반영 표시 */
     .bw-grid input.bw-auto { background: #fffcf0; border-color: #f0d9a6; }
     .bw-carry-note {
@@ -1760,6 +1762,8 @@
     }
     .bw-carry-fill:active { background: #fff3cf; }
     @media (max-width: 600px) { .bw-carry-fill { min-height: 30px; padding: 2px 10px; font-size: 11.5px; } }
+    /* v57 — 찬송가 입력칸도 휴대폰에서는 16px (iOS Safari 입력칸 확대 방지) */
+    @media (max-width: 600px) { .bw-grid input.bw-hymn { font-size: 16px; } }
 
     /* ---------- v52 — 주보작업 하단 «지난 회차 최근 2개» 요약 카드 ---------- */
     /* 저장·삭제 바 아래, 지금 편집 중인 주차보다 앞선 회차 두 개를 컴팩트 카드로 (PC 2열 · 모바일 1열) */
@@ -3433,6 +3437,13 @@
  *   · 새 주보(!curId): 빈 기도자 칸에만 지난주 예고를 미리 채워 둠(bw-auto · 지난주 예고 자동 반영)
  *   · 이미 저장된 주보(curId): 빈 칸은 빈칸 그대로 보여 주고, 아래 «지난주 예고 있음» 참고줄과 [채우기] 단추만 둠(자동 주입 없음)
  *   · 저장할 때 빈 문자열("")도 지운 것으로 그대로 보냄(서버 saveBulletin v56 이 빈칸을 유지) */
+
+/* v57 (2026-12-31) — 🎵 주보작업 찬송가 칸 네 개
+ *   · 사용자 지시: "그리고 주보에 찬송가 넣는 칸도 필요해" — 예배 4곳마다 1칸씩("542, 412"처럼 입력)
+ *   · 예배 1·2부 → 찬송가1·2부 (1부·2부 두 칸을 가로지르는 한 칸 · class bw-hymn bw-span)
+ *   · 오후찬양예배 → 오후찬양예배_찬송가 · 수요기도회 → 수요기도회_찬송가 · 아둘람기도회 → 아둘람기도회_찬송가
+ *   · placeholder "예: 542, 412" · 휴대폰 입력칸 16px · 자동 이월 없음(매주 새로 적는 칸)
+ *   · 홈 주보 요약 카드와 지난 회차 요약 카드에 값이 있을 때만 «찬송 542, 412» 한 줄 */
 
 var STORAGE_KEY = 'sgc_portal_session_v1';
 
@@ -7363,23 +7374,24 @@ function homeBulletinHTML() {
   var unread = changeUnreadCount('주보작업', id);
   var date = String(cur['주일날짜'] || '').trim();
   var kv = [['기도', cur['기도1부'], cur['기도2부']], ['본문', cur['본문1부'], cur['본문2부']],
-            ['설교', cur['설교1부'], cur['설교2부']]].map(function (r) {
+            ['설교', cur['설교1부'], cur['설교2부']], ['찬송', cur['찬송가1·2부'], '']].map(function (r) {
     var a = String(r[1] || '').trim(), b = String(r[2] || '').trim();
     if (!a && !b) return '';
     var v = (a && b && a !== b) ? a + ' / ' + b : (a || b);
     return '<dt>' + esc(r[0]) + '</dt><dd>' + linkMembersInHTML(esc(v)) + '</dd>';
   }).join('');
   var news = String(cur['교회소식_광고'] || '').trim().split('\n')[0];
-  /* 수요기도회 · 아둘람기도회 · 오후찬양예배(v55) — 홈 카드에도 한 줄씩 요약 (v35 · v40 제목 포함) */
-  var meet = [['오후찬양예배', cur['오후찬양예배_제목'], cur['오후찬양예배_기도'], cur['오후찬양예배_본문'], cur['오후찬양예배_설교']],
-              ['수요기도회', cur['수요기도회_제목'], cur['수요기도회_기도'], cur['수요기도회_본문'], cur['수요기도회_설교']],
-              ['아둘람기도회', cur['아둘람기도회_제목'], cur['아둘람기도회_기도'], cur['아둘람기도회_본문'], cur['아둘람기도회_설교']]]
+  /* 수요기도회 · 아둘람기도회 · 오후찬양예배(v55) — 홈 카드에도 한 줄씩 요약 (v35 · v40 제목 포함 · v57 찬송가 포함) */
+  var meet = [['오후찬양예배', cur['오후찬양예배_제목'], cur['오후찬양예배_기도'], cur['오후찬양예배_본문'], cur['오후찬양예배_설교'], cur['오후찬양예배_찬송가']],
+              ['수요기도회', cur['수요기도회_제목'], cur['수요기도회_기도'], cur['수요기도회_본문'], cur['수요기도회_설교'], cur['수요기도회_찬송가']],
+              ['아둘람기도회', cur['아둘람기도회_제목'], cur['아둘람기도회_기도'], cur['아둘람기도회_본문'], cur['아둘람기도회_설교'], cur['아둘람기도회_찬송가']]]
     .map(function (r) {
       var bits = [];
       if (String(r[1] || '').trim()) bits.push(String(r[1]).trim());
       if (String(r[2] || '').trim()) bits.push('기도 ' + String(r[2]).trim());
       if (String(r[3] || '').trim()) bits.push('본문 ' + String(r[3]).trim());
       if (String(r[4] || '').trim()) bits.push('설교 ' + String(r[4]).trim());
+      if (String(r[5] || '').trim()) bits.push('찬송 ' + String(r[5]).trim());
       if (!bits.length) return '';
       return '<div class="hm-meet"><b>' + esc(r[0]) + '</b> ' + linkMembersInHTML(esc(bits.join(' · '))) + '</div>';
     }).join('');
@@ -10563,9 +10575,11 @@ function bulletinRecentCardHTML(r) {
   var lines = [
     bulletinRecentLineHTML('1부', [['기도', r['기도1부']], ['본문', r['본문1부']], ['설교', r['설교1부']]]),
     bulletinRecentLineHTML('2부', [['기도', r['기도2부']], ['본문', r['본문2부']], ['설교', r['설교2부']]]),
-    bulletinRecentLineHTML('오후찬양', [['', r['오후찬양예배_제목']], ['기도', r['오후찬양예배_기도']], ['본문', r['오후찬양예배_본문']], ['설교', r['오후찬양예배_설교']]]),
-    bulletinRecentLineHTML('수요', [['', r['수요기도회_제목']], ['기도', r['수요기도회_기도']], ['본문', r['수요기도회_본문']], ['설교', r['수요기도회_설교']]]),
-    bulletinRecentLineHTML('아둘람', [['', r['아둘람기도회_제목']], ['기도', r['아둘람기도회_기도']], ['본문', r['아둘람기도회_본문']], ['설교', r['아둘람기도회_설교']]])
+    /* v57 — 찬송가: 1·2부는 한 줄 따로, 기도회는 그 기도회 줄 끝에 «찬송 542, 412» */
+    bulletinRecentLineHTML('찬송', [['', r['찬송가1·2부']]]),
+    bulletinRecentLineHTML('오후찬양', [['', r['오후찬양예배_제목']], ['기도', r['오후찬양예배_기도']], ['본문', r['오후찬양예배_본문']], ['설교', r['오후찬양예배_설교']], ['찬송', r['오후찬양예배_찬송가']]]),
+    bulletinRecentLineHTML('수요', [['', r['수요기도회_제목']], ['기도', r['수요기도회_기도']], ['본문', r['수요기도회_본문']], ['설교', r['수요기도회_설교']], ['찬송', r['수요기도회_찬송가']]]),
+    bulletinRecentLineHTML('아둘람', [['', r['아둘람기도회_제목']], ['기도', r['아둘람기도회_기도']], ['본문', r['아둘람기도회_본문']], ['설교', r['아둘람기도회_설교']], ['찬송', r['아둘람기도회_찬송가']]])
   ].join('');
   var news = String(r['교회소식_광고'] || '').trim();
   var newsHtml = news
@@ -10647,14 +10661,14 @@ function bulletinHTML() {
   /* 예배 — 1부·2부의 기도자 이름과 본문·설교제목만 적는 칸 (v40: 맨 아래 다음주 기도 순서자 예고) */
   var WORSHIP_ROWS = [['기도', '기도1부', '기도2부'], ['본문', '본문1부', '본문2부'],
                       ['설교제목', '설교1부', '설교2부']];
-  function worshipCell(key, label, ph) {
+  function worshipCell(key, label, ph, extraCls) {
     var chg = curId && changeHasField('주보작업', curId, key);
     var direct = String(d[key] || '').trim();
     /* v56 — 지난주 예고 미리 채움(bw-auto)은 새 주보(!curId)에서만.
      *  이미 저장된 주보(curId)는 빈 칸을 빈칸 그대로 보여 주고, 아래 참고줄의 [채우기]로만 채웁니다. */
     var auto = !curId && !direct && !!carry[key];
     var val = direct ? d[key] : (auto ? carry[key] : '');
-    return '<input class="bw-in' + (chg ? ' chg-input' : '') + (auto ? ' bw-auto' : '') + '" data-bk="' + key + '" id="b_' + key + '"' +
+    return '<input class="bw-in' + (extraCls ? ' ' + extraCls : '') + (chg ? ' chg-input' : '') + (auto ? ' bw-auto' : '') + '" data-bk="' + key + '" id="b_' + key + '"' +
       ' type="text" value="' + esc(val) + '" aria-label="' + esc(label) + '"' +
       ' placeholder="' + esc(ph || label) + '">';
   }
@@ -10687,7 +10701,7 @@ function bulletinHTML() {
     if (!curId) return '';
     return WORSHIP_ROWS.map(function (row) {
       return [row[1], row[2]].map(fieldNote).join('');
-    }).join('') + fieldNote('다음주1부기도') + fieldNote('다음주2부기도');
+    }).join('') + fieldNote('찬송가1·2부') + fieldNote('다음주1부기도') + fieldNote('다음주2부기도');
   }
   var worshipSec =
     '<div class="b-sec bw-main"><h3>예배 — 1부 · 2부</h3>' +
@@ -10698,6 +10712,9 @@ function bulletinHTML() {
           return '<span class="bw-r">' + esc(row[0]) + '</span>' +
             worshipCell(row[1], row[0] + ' 1부') + worshipCell(row[2], row[0] + ' 2부');
         }).join('') +
+        /* v57 — 찬송가 1·2부 (1부·2부 두 칸을 가로지르는 한 줄 · 예: 542, 412) */
+        '<span class="bw-r">찬송가</span>' +
+          worshipCell('찬송가1·2부', '찬송가 1·2부', '예: 542, 412', 'bw-hymn bw-span') +
         '<span class="bw-r">다음주 기도</span>' +
           worshipCell('다음주1부기도', '다음주 1부 기도', '예: 다음주 1부 기도자') +
           worshipCell('다음주2부기도', '다음주 2부 기도', '예: 다음주 2부 기도자') +
@@ -10727,11 +10744,14 @@ function bulletinHTML() {
   var PRAYER_ROW_KEYS = ['제목', '기도', '본문', '설교'];
   var prayerSec = PRAYER_MEETINGS.map(function (m) {
     var keys = PRAYER_ROW_KEYS.map(function (k) { return m.prefix + k; });
-    var allKeys = keys.concat([m.nextKey]);
+    /* v57 — 각 기도회 카드에 찬송가 한 줄(제목 → 기도 → 본문 → 설교제목 → 찬송가 → 다음주 기도) */
+    var allKeys = keys.concat([m.prefix + '찬송가', m.nextKey]);
     var rows = keys.map(function (k, i) {
       return '<span class="bw-r">' + esc(PRAYER_ROW_LABELS[i]) + '</span>' +
         worshipCell(k, m.label + ' ' + PRAYER_ROW_LABELS[i], i === 0 ? m.titlePh : '');
     }).join('') +
+      '<span class="bw-r">찬송가</span>' +
+      worshipCell(m.prefix + '찬송가', m.label + ' 찬송가', '예: 542, 412', 'bw-hymn') +
       '<span class="bw-r">다음주 기도</span>' +
       worshipCell(m.nextKey, m.label + ' 다음주 기도', '예: 다음주 기도자');
     return '<div class="b-sec"><h3>' + esc(m.label) + '</h3>' +
